@@ -4,7 +4,7 @@
 <style>
 body{background:#121820;color:#f5efe5;font:16px system-ui,sans-serif;max-width:850px;margin:30px auto;padding:18px}a{color:#e1c18a}section{background:#202b35;padding:20px;border-radius:10px;margin:18px 0}input,button{font:inherit;padding:10px;border-radius:5px}input{background:#111820;border:1px solid #64717b;color:white;max-width:100%;width:330px}button{background:#b99a61;border:0;cursor:pointer}button+button{margin-left:8px}.member{border-top:1px solid #59636c;padding:14px 0}small{color:#bfc9ce}#status{min-height:24px}
 body{max-width:1100px}select{font:inherit;padding:8px;background:#111820;color:white;border:1px solid #64717b;border-radius:5px}.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:12px 8px;border-bottom:1px solid #59636c}td{overflow-wrap:anywhere}button:disabled{opacity:.5}#member-search{width:240px}
-</style></head><body>
+</style><link rel="icon" href="/board-icon.svg?v=2" type="image/svg+xml"></head><body>
 <a href="{{ route('board.home') }}">Back to The Board</a><h1>Board administration</h1>
 <p>Invitations are private. New members must be approved before accessing the community.</p>
 <p id="status" role="status" aria-live="polite"></p>
