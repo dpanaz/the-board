@@ -351,6 +351,11 @@ document.getElementById('chat').onsubmit=async event=>{
  const send=document.getElementById('send');send.disabled=true;
  try{await api('/api/conversations/'+selectedConversation+'/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body})});event.currentTarget.reset();chatCount.textContent='0 / 5000 characters';await loadMessages()}catch(error){showError(error)}finally{send.disabled=!selectedConversation}
 };
+function meetingDate(value){
+ if(value instanceof Date)return value;
+ const raw=String(value).replace(' ','T');
+ return new Date(raw+(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)?'':'Z'));
+}
 let cachedMeetings=[];
 @if(in_array(auth('board')->user()->role, ['admin','super_admin'], true))
 let editingMeetingId=null;
@@ -358,7 +363,7 @@ const meetingEditor=document.getElementById('meeting-editor');
 const editMeetingForm=document.getElementById('edit-meeting-form');
 function openMeetingEditor(meeting){
  editingMeetingId=meeting.id;
- const local=value=>{const d=new Date(String(value).replace(' ','T')+(/Z$|[+-]\d\d:\d\d$/.test(value)?'':'Z'));return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
+ const local=value=>{const d=meetingDate(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
  for(const key of ['title','location','description'])editMeetingForm.elements[key].value=meeting[key]||'';
  for(const key of ['starts_at','ends_at'])editMeetingForm.elements[key].value=local(meeting[key]);
  document.getElementById('edit-meeting-status').textContent='';meetingEditor.showModal();
@@ -376,7 +381,7 @@ editMeetingForm.onsubmit=async event=>{
 document.getElementById('meeting-view').addEventListener('change',renderMeetings);
 document.getElementById('meeting-search').addEventListener('input',renderMeetings);
 function meetingCalendarLink(meeting){
- const utc=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toISOString().replace(/[-:]/g,'').replace(/\\.\\d{3}Z$/,'Z')};
+ const utc=value=>{const d=meetingDate(value);return Number.isNaN(d.getTime())?'':d.toISOString().replace(/[-:]/g,'').replace(/\\.\\d{3}Z$/,'Z')};
  const escapeText=value=>String(value||'').replace(/\\\\/g,'\\\\\\\\').replace(/\r?\n/g,'\\\\n').replace(/,/g,'\\\\,').replace(/;/g,'\\\\;');
  const start=utc(meeting.starts_at),end=utc(meeting.ends_at);
  if(!start||!end)return null;
@@ -389,16 +394,16 @@ function renderMeetings(){
  const view=document.getElementById('meeting-view').value;
  const query=document.getElementById('meeting-search').value.trim().toLowerCase();
  const now=Date.now();
- const visible=cachedMeetings.filter(m=>(view==='all'||(view==='upcoming'?new Date(m.starts_at).getTime()>=now:new Date(m.starts_at).getTime()<now))&&(!query||[m.title,m.location,m.description].some(v=>String(v||'').toLowerCase().includes(query)))).sort((a,b)=>view==='past'?new Date(b.starts_at)-new Date(a.starts_at):new Date(a.starts_at)-new Date(b.starts_at));
+ const visible=cachedMeetings.filter(m=>(view==='all'||(view==='upcoming'?meetingDate(m.starts_at).getTime()>=now:meetingDate(m.starts_at).getTime()<now))&&(!query||[m.title,m.location,m.description].some(v=>String(v||'').toLowerCase().includes(query)))).sort((a,b)=>view==='past'?meetingDate(b.starts_at)-meetingDate(a.starts_at):meetingDate(a.starts_at)-meetingDate(b.starts_at));
  document.getElementById('meeting-result-count').textContent=visible.length+' meeting'+(visible.length===1?'':'s')+' found';
- const upcoming=cachedMeetings.filter(m=>new Date(m.starts_at).getTime()>=Date.now()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+ const upcoming=cachedMeetings.filter(m=>meetingDate(m.starts_at).getTime()>=Date.now()).sort((a,b)=>meetingDate(a.starts_at)-meetingDate(b.starts_at));
  document.getElementById('stat-meetings').textContent=upcoming.length;
  const preview=document.getElementById('next-meeting-preview');preview.replaceChildren();
- if(upcoming.length){const next=upcoming[0];preview.append(el('strong',next.title),el('p',new Date(next.starts_at).toLocaleString()),el('p',next.location||'Location to be announced'));if(next.my_rsvp)preview.append(el('small','Your RSVP: '+next.my_rsvp));}
+ if(upcoming.length){const next=upcoming[0];preview.append(el('strong',next.title),el('p',meetingDate(next.starts_at).toLocaleString()),el('p',next.location||'Location to be announced'));if(next.my_rsvp)preview.append(el('small','Your RSVP: '+next.my_rsvp));}
  else preview.textContent='No upcoming meetings scheduled.';
  for(const meeting of visible){
   const card=document.createElement('div');card.className='message';
-  card.append(el('strong',meeting.title),el('div',new Date(meeting.starts_at).toLocaleString()+' – '+new Date(meeting.ends_at).toLocaleTimeString()),el('div',meeting.location||'Location to be announced'));
+  card.append(el('strong',meeting.title),el('div',meetingDate(meeting.starts_at).toLocaleString()+' – '+meetingDate(meeting.ends_at).toLocaleTimeString()),el('div',meeting.location||'Location to be announced'));
   if(meeting.description)card.append(el('p',meeting.description));
   const calendar=document.createElement('button');calendar.type='button';calendar.textContent='Add to calendar';calendar.className='meeting-calendar-button';
   calendar.onclick=()=>{const url=meetingCalendarLink(meeting);if(!url){notice.textContent='Meeting dates are unavailable.';return;}const link=document.createElement('a');link.href=url;link.download='nbtx-club-meeting-'+meeting.id+'.ics';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
