@@ -495,4 +495,35 @@ class BoardAccessTest extends TestCase
             ->getJson($this->boardUrl('/api/members'))
             ->assertForbidden();
     }
+
+    public function test_board_password_reset_is_single_use_and_preserves_membership(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $member = BoardMember::create(['name'=>'Reset Member','email'=>'reset@example.test','password'=>'OldPassword123!']);
+        $member->forceFill(['status'=>'active'])->save();
+        $this->get($this->boardUrl('/login'))->assertOk()->assertSee('Forgot password?');
+        $this->post($this->boardUrl('/forgot-password'), ['email'=>$member->email])->assertRedirect()->assertSessionHas('status');
+        $token = null;
+        \Illuminate\Support\Facades\Notification::assertSentTo($member, \App\Http\Controllers\Board\BoardPasswordResetNotification::class, function ($notification) use (&$token) {
+            $token = $notification->token;
+            return true;
+        });
+        $this->get($this->boardUrl('/reset-password/'.$token.'?email='.$member->email))->assertOk();
+        $payload = ['email'=>$member->email,'token'=>$token,'password'=>'NewPassword123!','password_confirmation'=>'NewPassword123!'];
+        $this->post($this->boardUrl('/reset-password'), $payload)->assertRedirect()->assertSessionHas('status');
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('NewPassword123!', $member->fresh()->password));
+        $this->assertSame('active', $member->fresh()->status);
+        $this->post($this->boardUrl('/reset-password'), $payload)->assertSessionHasErrors('email');
+    }
+
+    public function test_board_password_reset_does_not_disclose_unknown_or_inactive_accounts(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        BoardMember::create(['name'=>'Pending Member','email'=>'pending-reset@example.test','password'=>'OldPassword123!']);
+        foreach (['pending-reset@example.test','unknown@example.test'] as $email) {
+            $this->post($this->boardUrl('/forgot-password'), ['email'=>$email])->assertRedirect()
+                ->assertSessionHas('status','If an active account matches that email, a password reset link will be sent.');
+        }
+        \Illuminate\Support\Facades\Notification::assertNothingSent();
+    }
 }
