@@ -27,6 +27,13 @@ class BoardMeetingController extends Controller
             ->orderBy('m.starts_at')
             ->paginate(30);
 
+        $meetings->through(function ($meeting) {
+            foreach (['starts_at', 'ends_at'] as $field) {
+                $meeting->{$field} = CarbonImmutable::parse($meeting->{$field}, 'UTC')->utc()->toIso8601String();
+            }
+            return $meeting;
+        });
+
         return response()->json($meetings);
     }
 
