@@ -46,13 +46,30 @@ header{box-shadow:0 1px 0 #2d281f}main{padding-top:32px;max-width:1600px}
 .profile-readiness{padding:14px;border:1px solid #57472f;border-radius:10px;margin:12px 0;background:rgba(197,161,106,.06)}.profile-readiness-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}.profile-readiness progress{display:block;width:100%;height:12px;accent-color:#c5a16a;margin-top:10px}.profile-readiness .muted{margin:9px 0 0;font-size:12px;line-height:1.5}
 .chat-message{margin:8px 0;overflow-wrap:anywhere}.chat-message small{display:block;color:#d1b783;font-size:11px;margin-bottom:5px}.chat-message p{margin:0;white-space:pre-wrap;line-height:1.5}.chat-message-own{border-left:3px solid #c5a16a;padding-left:12px;background:rgba(197,161,106,.06)}.chat-compose-footer{display:flex;justify-content:space-between;align-items:center;gap:12px}.chat-compose-footer small{color:#b7a88f;font-size:11px}
 .meeting-calendar-button{font-size:12px;padding:7px 10px;margin:8px 10px 8px 0;background:#3a3023;color:#e7cf9e;border:1px solid #7d633f}
+/* Focused member dashboard */
+[hidden]{display:none!important}
+main{max-width:1320px;padding-top:42px}
+header strong{font-size:16px;letter-spacing:.14em}
+.nbtx-sidebar nav a:first-child{background:transparent;border-left:0;color:#e8e0d4}
+.nbtx-sidebar nav a[aria-current="page"]{background:#30281d;color:#f5d49b;box-shadow:inset 2px 0 #d8b477}
+.dashboard-heading{margin-bottom:30px}
+.overview-stats{gap:0;border:1px solid #393228;border-radius:10px;overflow:hidden;margin-bottom:24px;background:#181715}
+.stat-card{border:0;border-radius:0;background:transparent;padding:16px 20px;gap:5px;border-right:1px solid #393228}
+.stat-card:last-child{border-right:0}.stat-card strong{font-size:28px}.stat-card small{display:none}
+.overview-top{gap:16px;margin-bottom:16px}.overview-top section,.activity-panel{background:#181715;border-color:#393228}
+.quick-actions-list{grid-template-columns:1fr}.quick-actions-list a{border:0;border-bottom:1px solid #393228;border-radius:0;padding:9px 0}.quick-actions-list a:last-child{border:0}
+.member-spotlight{padding:16px 20px;background:#181715;border-color:#393228;margin-bottom:16px}.member-spotlight h2{font-size:20px}.member-spotlight>div:first-child p{display:none}
+.dashboard-grid{grid-template-columns:minmax(0,1fr)}.dashboard-grid.chat-view{grid-template-columns:minmax(220px,1fr) minmax(0,2fr)}
+#notice:empty{display:none}#notice{margin:0 0 12px;min-height:0}.activity-item:last-child{border-bottom:0}.activity-item p{font-size:14px}
+@media(max-width:850px){main{padding:20px 16px}.dashboard-grid.chat-view{grid-template-columns:1fr}.overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat-card{border-bottom:1px solid #393228}.stat-card:nth-child(even){border-right:0}.stat-card:nth-last-child(-n+2){border-bottom:0}.nbtx-sidebar nav a{font-size:13px}}
 </style>
 </head>
 <body>
-<aside class="nbtx-sidebar"><a class="nbtx-logo" href="{{ route('board.home') }}">NBTX<span>CLUB</span></a><nav aria-label="Member navigation"><a href="{{ route('board.home') }}">⌂ &nbsp; Home</a><a href="#directory">◉ &nbsp; Directory</a><a href="#conversations">▤ &nbsp; Messages</a><a href="{{ route('board.discussions.page') }}">◇ &nbsp; The Sounding Board</a><a href="#board-meetings">▦ &nbsp; Meetings</a><a href="#referrals">↗ &nbsp; Referrals</a><a href="#opportunities">✦ &nbsp; Asks &amp; offers</a><a href="#profile">⚙ &nbsp; Profile</a>@if(in_array(auth('board')->user()->role, ['admin','super_admin'], true))<a href="{{ route('board.admin') }}">⚙ &nbsp; Admin</a>@endif</nav></aside>
+<aside class="nbtx-sidebar"><a class="nbtx-logo" href="{{ route('board.home') }}">NBTX<span>CLUB</span></a><nav aria-label="Member navigation"><a href="#overview" aria-current="page">⌂ &nbsp; Home</a><a href="#directory">◉ &nbsp; Directory</a><a href="#conversations">▤ &nbsp; Messages</a><a href="{{ route('board.discussions.page') }}">◇ &nbsp; The Sounding Board</a><a href="#board-meetings">▦ &nbsp; Meetings</a><a href="#referrals">↗ &nbsp; Referrals</a><a href="#opportunities">✦ &nbsp; Asks &amp; offers</a><a href="#profile">⚙ &nbsp; Profile</a>@if(in_array(auth('board')->user()->role, ['admin','super_admin'], true))<a href="{{ route('board.admin') }}">⚙ &nbsp; Admin</a>@endif</nav></aside>
 <header><strong>NBTX CLUB</strong><form method="post" action="{{ route('board.logout') }}">@csrf<button type="submit">Sign out</button></form></header>
 <main>
-<div class="dashboard-heading"><div><span class="nbtx-eyebrow">MEMBER OVERVIEW · NEW BRAUNFELS</span><h1>Good to see you, {{ explode(' ', trim(auth('board')->user()->name))[0] }}.</h1><p class="muted">Your connections, conversations, and opportunities—all in one place.</p></div><div class="dashboard-date">{{ now()->format('l, F j') }}</div></div>
+<p id="notice" role="status" aria-live="polite"></p><div id="dashboard-overview">
+<div class="dashboard-heading"><div><span class="nbtx-eyebrow">MEMBER OVERVIEW · NEW BRAUNFELS</span><h1>Good to see you, {{ explode(' ', trim(auth('board')->user()->name))[0] }}.</h1><p class="muted">Here’s what’s happening in your club.</p></div><div class="dashboard-date">{{ now()->format('l, F j') }}</div></div>
 <div class="overview-stats" aria-label="Network overview">
 <a href="#conversations" class="stat-card"><span>Unread messages</span><strong id="stat-messages">—</strong><small>Open conversations ↗</small></a>
 <a href="#board-meetings" class="stat-card"><span>Upcoming meetings</span><strong id="stat-meetings">—</strong><small>View your calendar ↗</small></a>
@@ -64,23 +81,11 @@ header{box-shadow:0 1px 0 #2d281f}main{padding-top:32px;max-width:1600px}
 <section class="quick-actions-card"><span class="nbtx-eyebrow">QUICK ACTIONS</span><h2>Connect with your network</h2><div class="quick-actions-list"><a href="#directory">Find a member ↗</a><a href="#new-conversation">Start a conversation ↗</a><a href="#new-referral">Send a referral ↗</a><a href="#new-opportunity">Post an opportunity ↗</a><a href="{{ route('board.discussions.page') }}">Ask the Sounding Board ↗</a></div></section>
 </div>
 <section class="member-spotlight" aria-label="Member spotlight"><div><span class="nbtx-eyebrow">DISCOVER YOUR NETWORK</span><h2>Member spotlight</h2><p class="muted">Get to know a fellow New Braunfels business owner.</p></div><div id="member-spotlight-content" class="spotlight-details">Loading a member…</div></section>
-<div class="dashboard-section-label"><div><span class="nbtx-eyebrow">YOUR NETWORK</span><h2>What's happening</h2></div><span class="muted">Stay connected with your community</span></div>
 
-@if(in_array(auth('board')->user()->role, ['admin', 'super_admin'], true))
-<p><a href="{{ route('board.admin') }}" style="color:#e3c98c">Manage invitations and approvals</a></p>
-@endif<p id="notice" role="status" aria-live="polite"></p>
-<details class="settings-panel"><summary>Notification settings <span>Manage device alerts and preferences</span></summary><section><h2>Phone notifications</h2><p class="muted">Enable alerts on this device. On iPhone, add NBTX Club to your Home Screen first, then open it there to enable notifications.</p>
-<button type="button" id="enable-board-push">Enable notifications</button>
-<button type="button" id="disable-board-push">Disable on this device</button>
-<button type="button" id="test-board-push">Send test alert</button>
-<form id="push-preferences"><label><input type="checkbox" name="messages" checked style="width:auto"> Chat messages</label>
-<label><input type="checkbox" name="meetings" checked style="width:auto"> Meeting announcements and reminders</label>
-<label><input type="checkbox" name="referrals" checked style="width:auto"> Business referrals</label>
-<button type="submit">Save notification preferences</button></form>
-<p id="push-status" class="muted" aria-live="polite"></p><p id="push-test-status" class="muted" aria-live="polite"></p></section></details>
-<section class="activity-panel"><div class="activity-heading"><h2>Recent activity <span id="activity-count"></span></h2><div class="activity-actions"><button type="button" id="activity-all" aria-pressed="true">All</button><button type="button" id="activity-unread" aria-pressed="false">Unread</button><button type="button" id="activity-refresh">Refresh ↻</button></div></div><div id="board-activity">Loading updates…</div></section>
-<div class="layout dashboard-grid">
-<section class="dashboard-panel"><h2>Meetings</h2><div class="meeting-controls"><label>Show<select id="meeting-view"><option value="upcoming">Upcoming</option><option value="past">Past meetings</option><option value="all">All meetings</option></select></label><label>Find a meeting<input id="meeting-search" type="search" placeholder="Search title, location or agenda"></label></div><p id="meeting-result-count" class="muted" role="status"></p><div id="board-meetings">Loading meetings…</div>
+
+<section class="activity-panel"><div class="activity-heading"><h2>Recent activity <span id="activity-count"></span></h2><div class="activity-actions"><button type="button" id="activity-all" aria-pressed="false">All</button><button type="button" id="activity-unread" aria-pressed="true">Unread</button><button type="button" id="activity-refresh">Refresh ↻</button></div></div><div id="board-activity">Loading updates…</div></section>
+</div><div class="layout dashboard-grid" hidden>
+<section class="dashboard-panel" data-dashboard-view="board-meetings"><h2>Meetings</h2><div class="meeting-controls"><label>Show<select id="meeting-view"><option value="upcoming">Upcoming</option><option value="past">Past meetings</option><option value="all">All meetings</option></select></label><label>Find a meeting<input id="meeting-search" type="search" placeholder="Search title, location or agenda"></label></div><p id="meeting-result-count" class="muted" role="status"></p><div id="board-meetings">Loading meetings…</div>
 @if(in_array(auth('board')->user()->role, ['admin', 'super_admin'], true))
 <details class="create-panel"><summary>+ Schedule a meeting</summary><form id="new-meeting">
 <label>Title<input name="title" required maxlength="180"></label>
@@ -91,18 +96,26 @@ header{box-shadow:0 1px 0 #2d281f}main{padding-top:32px;max-width:1600px}
 <button type="submit" id="create-meeting-button">Create meeting</button><p id="meeting-form-status" class="muted" role="status" aria-live="polite"></p></form></details>
 @endif</section>
 
-<section class="dashboard-panel"><h2>Business referrals</h2><p class="muted">Share a business opportunity privately with another member. Avoid including confidential customer information without permission.</p>
+<section class="dashboard-panel" data-dashboard-view="referrals"><h2>Business referrals</h2><p class="muted">Share a business opportunity privately with another member. Avoid including confidential customer information without permission.</p>
 <details class="create-panel"><summary>+ Send a referral</summary><form id="new-referral"><label>Send to<select name="to_member_id" id="referral-recipient" required><option value="">Select a member</option></select></label>
 <label>Opportunity<input name="subject" maxlength="180" required></label>
 <label>Details<textarea name="details" maxlength="3000" rows="3"></textarea></label>
 <button type="submit">Send referral</button></form></details><div class="referral-tabs" role="group" aria-label="Filter referrals"><button type="button" data-referral-view="all" aria-pressed="true">All</button><button type="button" data-referral-view="received" aria-pressed="false">Received</button><button type="button" data-referral-view="sent" aria-pressed="false">Sent</button></div><div class="referral-controls"><label>Status<select id="referral-status-filter"><option value="">All statuses</option><option value="new">New</option><option value="accepted">Accepted</option><option value="completed">Completed</option><option value="declined">Declined</option></select></label><label>Find a referral<input id="referral-search" type="search" placeholder="Search subject or member"></label><label>Sort<select id="referral-sort"><option value="recent">Newest first</option><option value="oldest">Oldest first</option><option value="subject">Subject A–Z</option></select></label></div><div id="referral-summary" class="referral-summary" aria-live="polite"></div><div id="referrals">Loading referrals…</div></section>
-<section class="dashboard-panel"><h2>Member asks &amp; offers</h2><p class="muted">Ask fellow owners for advice, resources or introductions—or share something your business can offer.</p>
+<section class="dashboard-panel" data-dashboard-view="opportunities"><h2>Member asks &amp; offers</h2><p class="muted">Ask fellow owners for advice, resources or introductions—or share something your business can offer.</p>
 <details class="create-panel"><summary>+ Post an opportunity</summary><form id="new-opportunity"><label>Post type<select name="type"><option value="ask">I need help with…</option><option value="offer">I can help with…</option></select></label>
 <label>Headline<input name="title" maxlength="180" required></label><label>Details<textarea name="details" maxlength="3000" rows="3" required></textarea></label>
 <button type="submit">Post to NBTX Club</button></form></details>
 <div class="opportunity-controls"><label>Show<select id="opportunity-filter"><option value="">All open posts</option><option value="ask">Requests</option><option value="offer">Offers</option></select></label><label>Search posts<input type="search" id="opportunity-search" placeholder="Search members, businesses or details"></label><label>Sort<select id="opportunity-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select></label></div><p id="opportunity-result-count" class="muted" role="status"></p><div id="opportunities">Loading opportunities…</div></section>
-<section class="dashboard-panel"><h2>Member directory</h2><div class="directory-tools"><label>Search members<input id="directory-search" type="search" placeholder="Search name, company, or industry" autocomplete="off"></label><label>Industry<select id="directory-industry"><option value="">All industries</option></select></label><label>Sort by<select id="directory-sort"><option value="name">Name A–Z</option><option value="company">Company A–Z</option></select></label></div><p id="directory-result-count" class="muted" role="status"></p><div id="directory" class="directory-cards">Loading members…</div></section>
-<section class="dashboard-panel"><h2>My business profile</h2><div class="profile-readiness"><div class="profile-readiness-heading"><strong id="profile-readiness-score">Profile readiness</strong><span id="profile-readiness-count"></span></div><progress id="profile-readiness-progress" max="100" value="0"></progress><p class="muted" id="profile-readiness-hint">Complete your profile so other members can discover your business.</p></div>
+<section class="dashboard-panel" data-dashboard-view="directory"><h2>Member directory</h2><div class="directory-tools"><label>Search members<input id="directory-search" type="search" placeholder="Search name, company, or industry" autocomplete="off"></label><label>Industry<select id="directory-industry"><option value="">All industries</option></select></label><label>Sort by<select id="directory-sort"><option value="name">Name A–Z</option><option value="company">Company A–Z</option></select></label></div><p id="directory-result-count" class="muted" role="status"></p><div id="directory" class="directory-cards">Loading members…</div></section>
+<section class="dashboard-panel" data-dashboard-view="profile"><h2>My business profile</h2><details class="settings-panel"><summary>Notification settings <span>Manage device alerts and preferences</span></summary><section><h2>Phone notifications</h2><p class="muted">Enable alerts on this device. On iPhone, add NBTX Club to your Home Screen first, then open it there to enable notifications.</p>
+<button type="button" id="enable-board-push">Enable notifications</button>
+<button type="button" id="disable-board-push">Disable on this device</button>
+<button type="button" id="test-board-push">Send test alert</button>
+<form id="push-preferences"><label><input type="checkbox" name="messages" checked style="width:auto"> Chat messages</label>
+<label><input type="checkbox" name="meetings" checked style="width:auto"> Meeting announcements and reminders</label>
+<label><input type="checkbox" name="referrals" checked style="width:auto"> Business referrals</label>
+<button type="submit">Save notification preferences</button></form>
+<p id="push-status" class="muted" aria-live="polite"></p><p id="push-test-status" class="muted" aria-live="polite"></p></section></details><div class="profile-readiness"><div class="profile-readiness-heading"><strong id="profile-readiness-score">Profile readiness</strong><span id="profile-readiness-count"></span></div><progress id="profile-readiness-progress" max="100" value="0"></progress><p class="muted" id="profile-readiness-hint">Complete your profile so other members can discover your business.</p></div>
 <details class="create-panel" id="profile-editor"><summary>Edit business profile</summary><form id="profile">
 <label>Display name<input name="name" required value="{{ auth('board')->user()->name }}"></label>
 <label>Company<input name="company" value="{{ auth('board')->user()->company }}"></label>
@@ -111,8 +124,8 @@ header{box-shadow:0 1px 0 #2d281f}main{padding-top:32px;max-width:1600px}
 <label>Website<input name="website" type="url" value="{{ auth('board')->user()->website }}"></label>
 <label>About me<textarea name="bio" rows="3">{{ auth('board')->user()->bio }}</textarea></label>
 <button type="submit">Save profile</button></form></details></section>
-<section class="dashboard-panel"><h2>Conversations</h2><label class="conversation-search-label">Find conversation<input type="search" id="conversation-search" placeholder="Search conversations" autocomplete="off"></label><details class="create-panel"><summary>+ Start a conversation</summary><form id="new-conversation"><label>Conversation type<select name="type" id="conversation-type"><option value="direct">Direct message</option><option value="group">Group chat</option></select></label><label>Members<select name="member_ids" id="conversation-members" multiple size="5" required></select></label><label>Group name (for group chats)<input name="name" maxlength="120" placeholder="Business owners discussion"></label><button type="submit" id="start-conversation-button">Start conversation</button><p id="conversation-form-status" class="muted" role="status" aria-live="polite">Select a member to begin messaging.</p></form></details><div id="conversations">Loading conversations…</div></section>
-<section class="dashboard-panel"><h2 id="conversation-title">Chat</h2><div class="messages" id="messages" aria-live="polite">Choose a conversation to view messages.</div>
+<section class="dashboard-panel" data-dashboard-view="conversations"><h2>Conversations</h2><label class="conversation-search-label">Find conversation<input type="search" id="conversation-search" placeholder="Search conversations" autocomplete="off"></label><details class="create-panel"><summary>+ Start a conversation</summary><form id="new-conversation"><label>Conversation type<select name="type" id="conversation-type"><option value="direct">Direct message</option><option value="group">Group chat</option></select></label><label>Members<select name="member_ids" id="conversation-members" multiple size="5" required></select></label><label>Group name (for group chats)<input name="name" maxlength="120" placeholder="Business owners discussion"></label><button type="submit" id="start-conversation-button">Start conversation</button><p id="conversation-form-status" class="muted" role="status" aria-live="polite">Select a member to begin messaging.</p></form></details><div id="conversations">Loading conversations…</div></section>
+<section class="dashboard-panel" data-dashboard-view="conversations"><h2 id="conversation-title">Chat</h2><div class="messages" id="messages" aria-live="polite">Choose a conversation to view messages.</div>
 <form id="chat"><label>Message<textarea name="body" rows="2" maxlength="5000" required placeholder="Write a message…"></textarea></label><div class="chat-compose-footer"><small id="chat-character-count">0 / 5000 characters</small><button type="submit" id="send" disabled>Send</button></div></form></section>
 </div>
 </main>
@@ -209,6 +222,7 @@ function showMemberSpotlight(members){
 }
 let directoryMembers=[];
 function startMemberConversation(member){
+ showDashboardView("conversations");location.hash="conversations";
  const select=document.getElementById('conversation-members');
  for(const option of select.options)option.selected=Number(option.value)===member.id;
  const form=document.getElementById('new-conversation');const panel=form.closest('details');
@@ -393,11 +407,12 @@ if(meetingForm)meetingForm.onsubmit=async event=>{
  catch(error){status.textContent=error.message;showError(error)}finally{button.disabled=false}
 };
 let activityItems=[];
-let activityFilter='all';
+let activityExpanded=false;
+let activityFilter='unread';
 function renderActivity(){
  const root=document.getElementById('board-activity');root.replaceChildren();
  const visible=activityItems.filter(item=>activityFilter==='all'||!item.read_at);
- for(const item of visible){
+ for(const item of visible.slice(0,activityExpanded?visible.length:4)){
   const card=el('article','','activity-item');
   const heading=el('div','','activity-item-heading');heading.append(el('strong',item.title));
   if(!item.read_at)heading.append(el('span','New','activity-new'));
@@ -412,6 +427,7 @@ function renderActivity(){
   }
   card.append(actions);root.append(card);
  }
+ if(visible.length>4){const more=el('button',activityExpanded?'Show less':'Show all updates');more.type='button';more.onclick=()=>{activityExpanded=!activityExpanded;renderActivity()};root.append(more);}
  if(!visible.length)root.textContent=activityFilter==='unread'?'You are all caught up — no unread updates.':'No activity yet.';
 }
 for(const [id,view] of [['activity-all','all'],['activity-unread','unread']]){
@@ -552,6 +568,7 @@ async function openLinkedSection(){
   const data=await api('/api/conversations');
   const match=data.data.find(item=>item.id===conversation);
   if(match){
+   showDashboardView("conversations");
    selectedConversation=conversation;
    document.getElementById('conversation-title').textContent=match.name||'Direct message';
    document.getElementById('send').disabled=false;
@@ -559,12 +576,25 @@ async function openLinkedSection(){
    document.getElementById('messages').scrollIntoView({behavior:'smooth',block:'center'});
   }
  }else if(params.get('section')==='referrals'){
+  showDashboardView('referrals');
   document.getElementById('referrals').scrollIntoView({behavior:'smooth',block:'start'});
  }else if(params.get('section')==='meetings'){
+  showDashboardView('board-meetings');
   document.getElementById('board-meetings').scrollIntoView({behavior:'smooth',block:'start'});
  }
 }
 document.querySelectorAll('.quick-actions-list a[href^="#"]').forEach(link=>link.addEventListener('click',()=>{const target=document.querySelector(link.getAttribute('href'));if(target){const panel=target.closest('details');if(panel)panel.open=true;}}));
+function showDashboardView(view){
+ const panels=[...document.querySelectorAll("[data-dashboard-view]")];
+ const valid=panels.some(panel=>panel.dataset.dashboardView===view);if(!valid)view="overview";
+ document.getElementById("dashboard-overview").hidden=view!=="overview";
+ document.querySelector(".dashboard-grid").hidden=view==="overview";
+ panels.forEach(panel=>panel.hidden=panel.dataset.dashboardView!==view);
+ document.querySelectorAll(".nbtx-sidebar nav a").forEach(link=>{if(link.getAttribute("href")==="#"+view)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current")});
+ document.querySelector(".dashboard-grid").classList.toggle("chat-view",view==="conversations");
+}
+function syncDashboardHash(){const hash=location.hash.slice(1);const target=document.getElementById(hash);const panel=target?.closest("[data-dashboard-view]");showDashboardView(panel?.dataset.dashboardView||hash||"overview");if(target){const details=target.closest("details");if(details)details.open=true;}}
+window.addEventListener("hashchange",syncDashboardHash);syncDashboardHash();
 Promise.all([loadDirectory(),loadConversations(),loadMeetings(),loadReferrals(),loadOpportunities(),loadPushPreferences(),loadPushTestStatus(),loadActivity()])
  .then(openLinkedSection).catch(showError);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)Promise.all([loadMessages(),loadActivity(),loadConversations()]).catch(showError)});
