@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Board\BoardAccessController;
+use App\Http\Controllers\Board\BoardPasswordController;
 use App\Http\Controllers\Board\BoardCommunityController;
 use App\Http\Controllers\Board\BoardAdminController;
 use App\Http\Controllers\Board\BoardPushController;
@@ -16,6 +17,10 @@ Route::domain(config('services.board.domain', 'theboard.clubhouseoncastell.com')
     Route::view('/', 'board.welcome')->name('welcome');
     Route::view('/login', 'board.login')->name('login')->middleware('guest:board');
     Route::post('/login', [BoardAccessController::class, 'login'])->middleware(['guest:board', 'throttle:5,1'])->name('login.submit');
+    Route::view('/forgot-password', 'board.password-forgot')->middleware('guest:board')->name('password.request');
+    Route::post('/forgot-password', [BoardPasswordController::class, 'send'])->middleware(['guest:board','throttle:5,1'])->name('password.email');
+    Route::get('/reset-password/{token}', [BoardPasswordController::class, 'form'])->middleware('guest:board')->name('password.reset');
+    Route::post('/reset-password', [BoardPasswordController::class, 'reset'])->middleware(['guest:board','throttle:5,1'])->name('password.update');
     Route::view('/join', 'board.join')->name('join')->middleware('guest:board');
     Route::post('/join', [BoardAccessController::class, 'accept'])->middleware(['guest:board', 'throttle:5,1'])->name('join.submit');
 
