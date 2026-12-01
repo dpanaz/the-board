@@ -55,6 +55,8 @@ Route::domain(config('services.board.domain', 'theboard.clubhouseoncastell.com')
         Route::post('/api/conversations', [BoardCommunityController::class, 'createConversation'])->middleware('throttle:10,1')->name('conversations.create');
         Route::get('/api/conversations/{conversation}/messages', [BoardCommunityController::class, 'messages'])->name('messages');
         Route::post('/api/conversations/{conversation}/messages', [BoardCommunityController::class, 'send'])->middleware('throttle:30,1')->name('messages.send');
+        Route::get('/api/admin/members', [BoardAdminController::class, 'members'])->name('admin.members');
+        Route::patch('/api/admin/members/{member}/access', [BoardAdminController::class, 'updateMember'])->middleware('throttle:20,1')->name('admin.members.access');
         Route::get('/api/admin/pending', [BoardAdminController::class, 'pending'])->name('admin.pending');
         Route::post('/api/admin/invitations', [BoardAdminController::class, 'invite'])->middleware('throttle:10,1')->name('admin.invite');
         Route::patch('/api/admin/members/{member}', [BoardAdminController::class, 'decision'])->name('admin.decision');
