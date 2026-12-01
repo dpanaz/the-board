@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "The Board",
-  "short_name": "The Board",
+  "name": "NBTX Club",
+  "short_name": "NBTX Club",
   "description": "Private business owner community",
   "start_url": "/",
   "scope": "/",
@@ -10,7 +10,7 @@
   "theme_color": "#11171d",
   "icons": [
     {
-      "src": "/board-icon.svg",
+      "src": "/board-icon.svg?v=2",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
