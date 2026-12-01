@@ -545,4 +545,18 @@ class BoardAccessTest extends TestCase
         $fields['ends_at']=$fields['starts_at'];
         $this->patchJson($this->boardUrl('/api/meetings/'.$id),$fields)->assertUnprocessable();
     }
+
+    public function test_meeting_api_returns_unambiguous_utc_timestamps(): void
+    {
+        $admin = BoardMember::create(['name'=>'Admin','email'=>'timezone-admin@example.test','password'=>'SecurePassword123!']);
+        $admin->forceFill(['status'=>'active','role'=>'admin'])->save();
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-01T12:00:00Z'));
+        $this->actingAs($admin,'board')->postJson($this->boardUrl('/api/meetings'),[
+            'title'=>'Evening social','starts_at'=>'2026-12-16T17:00:00-06:00','ends_at'=>'2026-12-16T18:00:00-06:00',
+        ])->assertCreated();
+        $this->getJson($this->boardUrl('/api/meetings'))->assertOk()
+            ->assertJsonPath('data.0.starts_at','2026-12-16T23:00:00+00:00')
+            ->assertJsonPath('data.0.ends_at','2026-12-17T00:00:00+00:00');
+        $this->travelBack();
+    }
 }
