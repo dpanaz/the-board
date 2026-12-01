@@ -55,11 +55,25 @@ class BoardDiscussionController extends Controller
             'body' => ['required', 'string', 'min:10', 'max:5000'],
             'is_anonymous' => ['sometimes', 'boolean'],
         ]);
-        $id = DB::table('board_discussions')->insertGetId([
-            ...$data, 'is_anonymous' => (bool) ($data['is_anonymous'] ?? false),
-            'member_id' => $request->user('board')->id,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
+        $senderId = (int) $request->user('board')->id;
+        $id = DB::transaction(function () use ($data, $senderId): int {
+            $id = DB::table('board_discussions')->insertGetId([
+                ...$data, 'is_anonymous' => (bool) ($data['is_anonymous'] ?? false),
+                'member_id' => $senderId,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('board_members')->where('status', 'active')->where('id', '!=', $senderId)
+                ->select('id')->chunkById(200, function ($members) use ($id): void {
+                    DB::table('board_notifications')->insert($members->map(fn ($member) => [
+                        'member_id' => $member->id, 'category' => 'messages',
+                        'title' => 'New Sounding Board question',
+                        'body' => 'A member has posted a new discussion. Open NBTX Club to join in.',
+                        'url' => '/sounding-board#question-'.$id,
+                        'created_at' => now(), 'updated_at' => now(),
+                    ])->all());
+                });
+            return $id;
+        });
         return response()->json(['id' => $id], 201);
     }
 
@@ -101,7 +115,7 @@ class BoardDiscussionController extends Controller
                 DB::table('board_notifications')->insert([
                     'member_id' => $memberId, 'category' => 'messages',
                     'title' => 'New reply on The Sounding Board',
-                    'body' => mb_strimwidth($post->title, 0, 240, '…'),
+                    'body' => 'There is a new response to a discussion you participate in.' ,
                     'url' => '/sounding-board#question-'.$discussion,
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
