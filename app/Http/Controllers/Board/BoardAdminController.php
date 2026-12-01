@@ -63,6 +63,33 @@ class BoardAdminController extends Controller
         return response()->json(['saved' => true]);
     }
 
+    public function members(Request $request): JsonResponse
+    {
+        $this->authorizeAdmin($request);
+        return response()->json(DB::table('board_members')
+            ->select('id', 'name', 'email', 'company', 'role', 'status', 'created_at')
+            ->orderBy('name')->orderBy('id')->get());
+    }
+
+    public function updateMember(Request $request, int $member): JsonResponse
+    {
+        $this->authorizeAdmin($request);
+        $data = $request->validate([
+            'role' => ['required', 'in:member,admin'],
+            'status' => ['required', 'in:active,pending,rejected,suspended'],
+        ]);
+        $actor = $request->user('board');
+        abort_if((int) $actor->id === $member, 403, 'You cannot change your own access.');
+        DB::transaction(function () use ($member, $data, $actor): void {
+            $target = DB::table('board_members')->where('id', $member)->lockForUpdate()->first();
+            abort_unless($target, 404);
+            abort_if($target->role === 'super_admin', 403, 'Super administrator accounts are protected.');
+            abort_if($actor->role !== 'super_admin' && $target->role === 'admin', 403, 'Only a super administrator can modify another administrator.');
+            DB::table('board_members')->where('id', $member)->update([...$data, 'updated_at' => now()]);
+        });
+        return response()->json(['saved' => true]);
+    }
+
     private function authorizeAdmin(Request $request): void
     {
         abort_unless(in_array($request->user('board')->role, ['admin', 'super_admin'], true), 403);
