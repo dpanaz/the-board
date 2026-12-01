@@ -65,6 +65,41 @@ class BoardMeetingController extends Controller
         return response()->json(['id' => $id], 201);
     }
 
+    public function update(Request $request, int $meeting): JsonResponse
+    {
+        abort_unless(in_array($request->user('board')->role, ['admin', 'super_admin'], true), 403);
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:180'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'location' => ['nullable', 'string', 'max:255'],
+            'starts_at' => ['required', 'date'],
+            'ends_at' => ['required', 'date', 'after:starts_at'],
+        ]);
+        $data['starts_at'] = CarbonImmutable::parse($data['starts_at'])->utc()->format('Y-m-d H:i:s');
+        $data['ends_at'] = CarbonImmutable::parse($data['ends_at'])->utc()->format('Y-m-d H:i:s');
+        DB::transaction(function () use ($request, $meeting, $data): void {
+            $existing = DB::table('board_meetings')->where('id', $meeting)->lockForUpdate()->first();
+            abort_unless($existing, 404);
+            $changed = collect($data)->contains(function ($value, $key) use ($existing) {
+                return $value !== $existing->{$key};
+            });
+            if (! $changed) return;
+            DB::table('board_meetings')->where('id', $meeting)->update([...$data, 'updated_at' => now()]);
+            if ($existing->ends_at > now()->format('Y-m-d H:i:s') || $data['ends_at'] > now()->format('Y-m-d H:i:s')) {
+                DB::table('board_members')->where('status', 'active')->where('id', '!=', $request->user('board')->id)
+                    ->chunkById(200, function ($members) use ($data): void {
+                        DB::table('board_notifications')->insert($members->map(fn ($member) => [
+                            'member_id' => $member->id, 'category' => 'meetings',
+                            'title' => 'Meeting updated: '.$data['title'],
+                            'body' => 'Meeting details have changed. Please review your RSVP.',
+                            'url' => '/home?section=meetings', 'created_at' => now(), 'updated_at' => now(),
+                        ])->all());
+                    });
+            }
+        });
+        return response()->json(['saved' => true]);
+    }
+
     public function rsvp(Request $request, int $meeting): JsonResponse
     {
         $data = $request->validate(['response' => ['required', Rule::in(['going', 'maybe', 'declined'])]]);
