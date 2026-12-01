@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/board-icon.svg" type="image/svg+xml">
+<link rel="icon" href="/board-icon.svg?v=2" type="image/svg+xml">
 <meta name="theme-color" content="#11171d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NBTX Club">
