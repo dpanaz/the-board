@@ -110,13 +110,14 @@ class BoardCommunityController extends Controller
 
         DB::table('board_conversations')->where('id', $conversation)->update(['updated_at' => now()]);
         $recipients = DB::table('board_conversation_members')->where('conversation_id', $conversation)
-            ->where('member_id', '!=', $request->user('board')->id)->pluck('member_id');
+            ->where('member_id', '!=', $request->user('board')->id)
+            ->whereIn('member_id', DB::table('board_members')->where('status', 'active')->select('id'))->pluck('member_id');
         foreach ($recipients as $recipientId) {
             DB::table('board_notifications')->insert([
                 'member_id' => $recipientId, 'category' => 'messages',
                 'title' => 'New message from '.$request->user('board')->name,
-                'body' => mb_strimwidth($data['body'], 0, 280, '…'),
-                'url' => '/?conversation='.$conversation,
+                'body' => 'Open NBTX Club to read your new message.',
+                'url' => '/home?conversation='.$conversation,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
         }
