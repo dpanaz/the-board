@@ -526,4 +526,23 @@ class BoardAccessTest extends TestCase
         }
         \Illuminate\Support\Facades\Notification::assertNothingSent();
     }
+
+    public function test_admin_can_edit_meeting_without_losing_rsvps(): void
+    {
+        $admin = BoardMember::create(['name'=>'Admin','email'=>'edit-admin@example.test','password'=>'SecurePassword123!']);
+        $member = BoardMember::create(['name'=>'Member','email'=>'edit-member@example.test','password'=>'SecurePassword123!']);
+        $admin->forceFill(['status'=>'active','role'=>'admin'])->save();
+        $member->forceFill(['status'=>'active'])->save();
+        $fields = ['title'=>'Breakfast','location'=>'The Clubhouse','starts_at'=>now()->addDay()->toIso8601String(),'ends_at'=>now()->addDay()->addHour()->toIso8601String()];
+        $id = $this->actingAs($admin,'board')->postJson($this->boardUrl('/api/meetings'),$fields)->assertCreated()->json('id');
+        $this->actingAs($member,'board')->putJson($this->boardUrl('/api/meetings/'.$id.'/rsvp'),['response'=>'going'])->assertOk();
+        $fields['title']='Updated breakfast';
+        $this->patchJson($this->boardUrl('/api/meetings/'.$id),$fields)->assertForbidden();
+        $this->actingAs($admin,'board')->patchJson($this->boardUrl('/api/meetings/'.$id),$fields)->assertOk();
+        $this->assertDatabaseHas('board_meetings',['id'=>$id,'title'=>'Updated breakfast']);
+        $this->assertDatabaseHas('board_meeting_rsvps',['meeting_id'=>$id,'member_id'=>$member->id,'response'=>'going']);
+        $this->assertDatabaseHas('board_notifications',['member_id'=>$member->id,'title'=>'Meeting updated: Updated breakfast']);
+        $fields['ends_at']=$fields['starts_at'];
+        $this->patchJson($this->boardUrl('/api/meetings/'.$id),$fields)->assertUnprocessable();
+    }
 }
