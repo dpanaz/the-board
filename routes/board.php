@@ -53,6 +53,7 @@ Route::domain(config('services.board.domain', 'theboard.clubhouseoncastell.com')
         Route::patch('/api/referrals/{referral}', [BoardReferralController::class, 'update'])->name('referrals.update');
         Route::get('/api/meetings', [BoardMeetingController::class, 'index'])->name('meetings');
         Route::post('/api/meetings', [BoardMeetingController::class, 'store'])->middleware('throttle:10,1')->name('meetings.store');
+        Route::patch('/api/meetings/{meeting}', [BoardMeetingController::class, 'update'])->middleware('throttle:10,1')->name('meetings.update');
         Route::put('/api/meetings/{meeting}/rsvp', [BoardMeetingController::class, 'rsvp'])->name('meetings.rsvp');
         Route::get('/api/members', [BoardCommunityController::class, 'directory'])->name('members');
         Route::patch('/api/profile', [BoardCommunityController::class, 'updateProfile'])->name('profile.update');

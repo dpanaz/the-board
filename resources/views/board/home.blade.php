@@ -128,6 +128,18 @@ header strong{font-size:16px;letter-spacing:.14em}
 <section class="dashboard-panel" data-dashboard-view="conversations"><h2 id="conversation-title">Chat</h2><div class="messages" id="messages" aria-live="polite">Choose a conversation to view messages.</div>
 <form id="chat"><label>Message<textarea name="body" rows="2" maxlength="5000" required placeholder="Write a message…"></textarea></label><div class="chat-compose-footer"><small id="chat-character-count">0 / 5000 characters</small><button type="submit" id="send" disabled>Send</button></div></form></section>
 </div>
+@if(in_array(auth('board')->user()->role, ['admin','super_admin'], true))
+<dialog id="meeting-editor" style="width:min(520px,94vw);max-height:90vh;overflow:auto;background:#1b1a17;color:#f4ede2;border:1px solid #59492e;border-radius:12px;padding:24px">
+<h2>Edit meeting</h2><form id="edit-meeting-form">
+<label>Title<input name="title" required maxlength="180"></label>
+<label>Start<input type="datetime-local" name="starts_at" required></label>
+<label>End<input type="datetime-local" name="ends_at" required></label>
+<label>Location<input name="location" maxlength="255"></label>
+<label>Agenda<textarea name="description" maxlength="5000" rows="4"></textarea></label>
+<p class="muted">Existing RSVPs are retained. Members will be notified of changes to upcoming meetings.</p>
+<button type="submit">Save changes</button> <button type="button" id="cancel-meeting-edit">Cancel</button>
+<p id="edit-meeting-status" role="status"></p></form></dialog>
+@endif
 </main>
 <script>
 const pushStatus=document.getElementById('push-status');
@@ -340,6 +352,27 @@ document.getElementById('chat').onsubmit=async event=>{
  try{await api('/api/conversations/'+selectedConversation+'/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body})});event.currentTarget.reset();chatCount.textContent='0 / 5000 characters';await loadMessages()}catch(error){showError(error)}finally{send.disabled=!selectedConversation}
 };
 let cachedMeetings=[];
+@if(in_array(auth('board')->user()->role, ['admin','super_admin'], true))
+let editingMeetingId=null;
+const meetingEditor=document.getElementById('meeting-editor');
+const editMeetingForm=document.getElementById('edit-meeting-form');
+function openMeetingEditor(meeting){
+ editingMeetingId=meeting.id;
+ const local=value=>{const d=new Date(String(value).replace(' ','T')+(/Z$|[+-]\d\d:\d\d$/.test(value)?'':'Z'));return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
+ for(const key of ['title','location','description'])editMeetingForm.elements[key].value=meeting[key]||'';
+ for(const key of ['starts_at','ends_at'])editMeetingForm.elements[key].value=local(meeting[key]);
+ document.getElementById('edit-meeting-status').textContent='';meetingEditor.showModal();
+}
+document.getElementById('cancel-meeting-edit').onclick=()=>meetingEditor.close();
+editMeetingForm.onsubmit=async event=>{
+ event.preventDefault();const fields=Object.fromEntries(new FormData(editMeetingForm));
+ const status=document.getElementById('edit-meeting-status');const button=editMeetingForm.querySelector('[type=submit]');
+ const start=new Date(fields.starts_at),end=new Date(fields.ends_at);
+ if(!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start){status.textContent='End must be after start.';return;}
+ button.disabled=true;
+ try{await api('/api/meetings/'+editingMeetingId,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fields,starts_at:start.toISOString(),ends_at:end.toISOString()})});meetingEditor.close();notice.textContent='Meeting updated.';await loadMeetings();}catch(error){status.textContent=error.message;if(!meetingEditor.open)showError(error)}finally{button.disabled=false}
+};
+@endif
 document.getElementById('meeting-view').addEventListener('change',renderMeetings);
 document.getElementById('meeting-search').addEventListener('input',renderMeetings);
 function meetingCalendarLink(meeting){
@@ -370,6 +403,10 @@ function renderMeetings(){
   const calendar=document.createElement('button');calendar.type='button';calendar.textContent='Add to calendar';calendar.className='meeting-calendar-button';
   calendar.onclick=()=>{const url=meetingCalendarLink(meeting);if(!url){notice.textContent='Meeting dates are unavailable.';return;}const link=document.createElement('a');link.href=url;link.download='nbtx-club-meeting-'+meeting.id+'.ics';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
   card.append(calendar);
+  @if(in_array(auth('board')->user()->role, ['admin','super_admin'], true))
+  const edit=el('button','Edit meeting','meeting-calendar-button');edit.type='button';
+  edit.onclick=()=>openMeetingEditor(meeting);card.append(edit);
+  @endif
   card.append(el('small',meeting.attending_count+' attending'));
   const select=document.createElement('select');
   for(const [value,label] of [['','Your RSVP'],['going','Going'],['maybe','Maybe'],['declined','Cannot attend']]){
