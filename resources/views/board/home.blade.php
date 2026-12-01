@@ -73,7 +73,7 @@ header{box-shadow:0 1px 0 #2d281f}main{padding-top:32px;max-width:1600px}
 <button type="button" id="enable-board-push">Enable notifications</button>
 <button type="button" id="disable-board-push">Disable on this device</button>
 <button type="button" id="test-board-push">Send test alert</button>
-<form id="push-preferences"><label><input type="checkbox" name="messages" checked style="width:auto"> Chat messages</label>
+<form id="push-preferences"><label><input type="checkbox" name="messages" checked style="width:auto"> Chat messages and Sounding Board alerts</label>
 <label><input type="checkbox" name="meetings" checked style="width:auto"> Meeting announcements and reminders</label>
 <label><input type="checkbox" name="referrals" checked style="width:auto"> Business referrals</label>
 <button type="submit">Save notification preferences</button></form>
