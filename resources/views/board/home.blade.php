@@ -46,6 +46,7 @@ header{box-shadow:0 1px 0 #2d281f}main{padding-top:32px;max-width:1600px}
 .profile-readiness{padding:14px;border:1px solid #57472f;border-radius:10px;margin:12px 0;background:rgba(197,161,106,.06)}.profile-readiness-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}.profile-readiness progress{display:block;width:100%;height:12px;accent-color:#c5a16a;margin-top:10px}.profile-readiness .muted{margin:9px 0 0;font-size:12px;line-height:1.5}
 .chat-message{margin:8px 0;overflow-wrap:anywhere}.chat-message small{display:block;color:#d1b783;font-size:11px;margin-bottom:5px}.chat-message p{margin:0;white-space:pre-wrap;line-height:1.5}.chat-message-own{border-left:3px solid #c5a16a;padding-left:12px;background:rgba(197,161,106,.06)}.chat-compose-footer{display:flex;justify-content:space-between;align-items:center;gap:12px}.chat-compose-footer small{color:#b7a88f;font-size:11px}
 .meeting-calendar-button{font-size:12px;padding:7px 10px;margin:8px 10px 8px 0;background:#3a3023;color:#e7cf9e;border:1px solid #7d633f}
+.attendee-summary{margin:10px 0 4px;min-width:0}.attendee-counts{margin:0;font-size:13px;color:#e6c38a}.attendee-names{margin:4px 0 0;font-size:13px;line-height:1.45;color:#c6b59a;overflow-wrap:anywhere}.attendee-more{display:inline;width:auto;margin:0 0 0 6px;padding:2px 8px;font-size:12px;font-weight:600;background:transparent;color:#e6c38a;border:1px solid #7d633f;vertical-align:baseline}@media(max-width:700px){.attendee-summary{margin-top:8px}.attendee-more{margin:6px 0 0;display:inline-block}}
 /* Focused member dashboard */
 [hidden]{display:none!important}
 main{max-width:1320px;padding-top:42px}
@@ -465,6 +466,29 @@ function meetingCalendarLink(meeting){
  const blob=new Blob([lines.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'});
  return URL.createObjectURL(blob);
 }
+const expandedAttendees=new Set();
+function attendeeSummary(meeting){
+ const summary=meeting.rsvp_summary||{going:Number(meeting.attending_count)||0,maybe:0,declined:0,going_names:[]};
+ const going=Number(summary.going)||0,maybe=Number(summary.maybe)||0,declined=Number(summary.declined)||0;
+ const names=Array.isArray(summary.going_names)?summary.going_names.filter(Boolean):[];
+ const wrap=document.createElement('div');wrap.className='attendee-summary';
+ if(!going&&!maybe&&!declined){wrap.append(el('p','No RSVPs yet','attendee-counts'));return wrap;}
+ wrap.append(el('p',going+' going, '+maybe+' maybe, '+declined+" can't make it",'attendee-counts'));
+ if(!names.length)return wrap;
+ const expanded=expandedAttendees.has(meeting.id);
+ const shown=expanded?names:names.slice(0,4);
+ const line=el('p','','attendee-names');
+ line.append(document.createTextNode('Going: '+shown.join(', ')));
+ if(names.length>4){
+  const more=document.createElement('button');more.type='button';more.className='attendee-more';
+  more.textContent=expanded?'Show less':'+'+(names.length-4)+' more';
+  more.setAttribute('aria-expanded',String(expanded));
+  more.onclick=()=>{if(expanded)expandedAttendees.delete(meeting.id);else expandedAttendees.add(meeting.id);wrap.replaceWith(attendeeSummary(meeting));};
+  line.append(more);
+ }
+ wrap.append(line);
+ return wrap;
+}
 function renderMeetings(){
  const root=document.getElementById('board-meetings');root.replaceChildren();
  const view=document.getElementById('meeting-view').value;
@@ -475,7 +499,7 @@ function renderMeetings(){
  const upcoming=cachedMeetings.filter(m=>meetingDate(m.ends_at).getTime()>=Date.now()).sort((a,b)=>meetingDate(a.starts_at)-meetingDate(b.starts_at));
  document.getElementById('stat-meetings').textContent=upcoming.length;
  const preview=document.getElementById('next-meeting-preview');preview.replaceChildren();
- if(upcoming.length){const next=upcoming[0];preview.append(el('strong',next.title),el('p',centralLabel(next,'starts_at')),el('p',next.location||'Location to be announced'));if(next.my_rsvp)preview.append(el('small','Your RSVP: '+next.my_rsvp));}
+ if(upcoming.length){const next=upcoming[0];preview.append(el('strong',next.title),el('p',centralLabel(next,'starts_at')),el('p',next.location||'Location to be announced'),attendeeSummary(next));if(next.my_rsvp)preview.append(el('small','Your RSVP: '+next.my_rsvp));}
  else preview.textContent='No upcoming meetings scheduled.';
  for(const meeting of visible){
   const card=document.createElement('div');card.className='message';
@@ -488,7 +512,7 @@ function renderMeetings(){
   const edit=el('button','Edit meeting','meeting-calendar-button');edit.type='button';
   edit.onclick=()=>openMeetingEditor(meeting);card.append(edit);
   @endif
-  card.append(el('small',meeting.attending_count+' attending'));
+  card.append(attendeeSummary(meeting));
   const select=document.createElement('select');
   for(const [value,label] of [['','Your RSVP'],['going','Going'],['maybe','Maybe'],['declined','Cannot attend']]){
    const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);
