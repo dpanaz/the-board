@@ -276,8 +276,8 @@ class BoardAccessTest extends TestCase
             $member->forceFill(['status' => 'active'])->save();
         }
         $meeting = DB::table('board_meetings')->insertGetId([
-            'title' => 'Referral roundtable', 'starts_at' => now()->addDay()->addMinutes(2),
-            'ends_at' => now()->addDay()->addHours(2), 'created_by' => $admin->id,
+            'title' => 'Referral roundtable', 'starts_at' => now()->utc()->addDay()->addMinutes(2),
+            'ends_at' => now()->utc()->addDay()->addHours(2), 'created_by' => $admin->id,
             'created_at' => now(), 'updated_at' => now(),
         ]);
         foreach ([[$attendee->id, 'going'], [$other->id, 'maybe']] as [$id, $response]) {

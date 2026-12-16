@@ -1,6 +1,7 @@
 <?php
 return [
  'board'=>['domain'=>env('BOARD_DOMAIN','theboard.clubhouseoncastell.com')],
+ 'resend'=>['key'=>env('RESEND_API_KEY')],
  'webpush'=>[
   'public_key'=>env('WEBPUSH_VAPID_PUBLIC_KEY'),
   'private_key'=>env('WEBPUSH_VAPID_PRIVATE_KEY'),

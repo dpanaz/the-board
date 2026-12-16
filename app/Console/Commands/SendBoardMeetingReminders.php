@@ -12,9 +12,12 @@ class SendBoardMeetingReminders extends Command
 
     public function handle(): int
     {
+        if (DB::connection()->getDriverName() === 'mysql') {
+            DB::statement("SET time_zone = '+00:00'");
+        }
         $count = 0;
         foreach ([1440, 60] as $minutes) {
-            $windowStart = now()->addMinutes($minutes);
+            $windowStart = now()->utc()->addMinutes($minutes);
             $windowEnd = $windowStart->copy()->addMinutes(5);
             $meetings = DB::table('board_meetings as m')
                 ->join('board_meeting_rsvps as r', 'r.meeting_id', '=', 'm.id')

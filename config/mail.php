@@ -1,6 +1,11 @@
 <?php
 return [
- 'default'=>env('MAIL_MAILER','log'),
- 'mailers'=>['log'=>['transport'=>'log'],'smtp'=>['transport'=>'smtp','scheme'=>env('MAIL_SCHEME'),'host'=>env('MAIL_HOST','127.0.0.1'),'port'=>env('MAIL_PORT',587),'username'=>env('MAIL_USERNAME'),'password'=>env('MAIL_PASSWORD'),'timeout'=>null]],
- 'from'=>['address'=>env('MAIL_FROM_ADDRESS','board@example.test'),'name'=>env('MAIL_FROM_NAME','The Board')],
+ 'default'=>env('MAIL_MAILER','resend'),
+ 'mailers'=>[
+  'resend'=>['transport'=>'resend'],
+  'log'=>['transport'=>'log','channel'=>env('MAIL_LOG_CHANNEL')],
+  'array'=>['transport'=>'array'],
+  'smtp'=>['transport'=>'smtp','scheme'=>env('MAIL_SCHEME'),'host'=>env('MAIL_HOST','127.0.0.1'),'port'=>env('MAIL_PORT',587),'username'=>env('MAIL_USERNAME'),'password'=>env('MAIL_PASSWORD'),'timeout'=>null],
+ ],
+ 'from'=>['address'=>env('MAIL_FROM_ADDRESS','no-reply@nbtx.club'),'name'=>env('MAIL_FROM_NAME',env('APP_NAME','The Board'))],
 ];
