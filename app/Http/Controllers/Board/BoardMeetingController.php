@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Board;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Support\BoardNotifications;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -56,8 +57,7 @@ class BoardMeetingController extends Controller
         ]);
         // MySQL DATETIME does not accept ISO 8601 values such as 2026-11-24T22:41:00.000Z.
         // Normalize both timestamps to UTC SQL datetime strings before inserting.
-        $data['starts_at'] = CarbonImmutable::parse($data['starts_at'])->utc()->format('Y-m-d H:i:s');
-        $data['ends_at'] = CarbonImmutable::parse($data['ends_at'])->utc()->format('Y-m-d H:i:s');
+        $data = $this->normalizeMeeting($data);
 
         $id = DB::table('board_meetings')->insertGetId([
             ...$data,
@@ -66,16 +66,14 @@ class BoardMeetingController extends Controller
             'updated_at' => now(),
         ]);
 
-        $members = DB::table('board_members')->where('status', 'active')
-            ->where('id', '!=', $request->user('board')->id)->pluck('id');
-        foreach ($members as $memberId) {
-            DB::table('board_notifications')->insert([
-                'member_id' => $memberId, 'category' => 'meetings',
-                'title' => 'New Board meeting: '.$data['title'],
-                'body' => $data['location'] ?? null, 'url' => '/?section=meetings',
-                'created_at' => now(), 'updated_at' => now(),
-            ]);
-        }
+        BoardNotifications::insertMany(
+            DB::table('board_members')->where('status', 'active')->where('id', '!=', $request->user('board')->id)->pluck('id'),
+            'meetings',
+            'New Board meeting: '.$data['title'],
+            $data['location'] ?? null,
+            '/home?section=meetings',
+        );
+
         return response()->json(['id' => $id], 201);
     }
 
@@ -90,8 +88,7 @@ class BoardMeetingController extends Controller
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
         ]);
-        $data['starts_at'] = CarbonImmutable::parse($data['starts_at'])->utc()->format('Y-m-d H:i:s');
-        $data['ends_at'] = CarbonImmutable::parse($data['ends_at'])->utc()->format('Y-m-d H:i:s');
+        $data = $this->normalizeMeeting($data);
         DB::transaction(function () use ($request, $meeting, $data): void {
             $existing = DB::table('board_meetings')->where('id', $meeting)->lockForUpdate()->first();
             abort_unless($existing, 404);
@@ -104,12 +101,13 @@ class BoardMeetingController extends Controller
             if ($existing->ends_at > $utcNow || $data['ends_at'] > $utcNow) {
                 DB::table('board_members')->where('status', 'active')->where('id', '!=', $request->user('board')->id)
                     ->chunkById(200, function ($members) use ($data): void {
-                        DB::table('board_notifications')->insert($members->map(fn ($member) => [
-                            'member_id' => $member->id, 'category' => 'meetings',
-                            'title' => 'Meeting updated: '.$data['title'],
-                            'body' => 'Meeting details have changed. Please review your RSVP.',
-                            'url' => '/home?section=meetings', 'created_at' => now(), 'updated_at' => now(),
-                        ])->all());
+                        BoardNotifications::insertMany(
+                            $members->pluck('id'),
+                            'meetings',
+                            'Meeting updated: '.$data['title'],
+                            'Meeting details have changed. Please review your RSVP.',
+                            '/home?section=meetings',
+                        );
                     });
             }
         });
@@ -127,6 +125,19 @@ class BoardMeetingController extends Controller
         );
 
         return response()->json(['saved' => true]);
+    }
+
+    private function normalizeMeeting(array $data): array
+    {
+        foreach (['description', 'location'] as $field) {
+            if (array_key_exists($field, $data) && ($data[$field] === null || $data[$field] === '')) {
+                $data[$field] = null;
+            }
+        }
+        $data['starts_at'] = CarbonImmutable::parse($data['starts_at'])->utc()->format('Y-m-d H:i:s');
+        $data['ends_at'] = CarbonImmutable::parse($data['ends_at'])->utc()->format('Y-m-d H:i:s');
+
+        return $data;
     }
 
     private function useUtcSession(): void

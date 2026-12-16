@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\PublicHttpsEndpoint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Minishlink\WebPush\Subscription;
@@ -31,6 +32,26 @@ class BoardWebPush
             return;
         }
 
+        $deliverable = [];
+        foreach ($subscriptions as $device) {
+            $preferences = json_decode($device->preferences ?? '{}', true) ?: [];
+            if (($preferences[$category] ?? true) === false) {
+                continue;
+            }
+            if (! $this->endpointCanBeDelivered($device->endpoint)) {
+                Log::warning('Board push endpoint was skipped', [
+                    'subscription_id' => $device->id,
+                    'endpoint_hash' => hash('sha256', (string) $device->endpoint),
+                ]);
+                continue;
+            }
+            $deliverable[] = $device;
+        }
+
+        if ($deliverable === []) {
+            return;
+        }
+
         $webPush = new WebPush([
             'VAPID' => [
                 'subject' => config('services.webpush.subject'),
@@ -46,11 +67,7 @@ class BoardWebPush
         ], JSON_THROW_ON_ERROR);
 
         $failed = false;
-        foreach ($subscriptions as $device) {
-            $preferences = json_decode($device->preferences ?? '{}', true) ?: [];
-            if (($preferences[$category] ?? true) === false) {
-                continue;
-            }
+        foreach ($deliverable as $device) {
             try {
                 $webPush->queueNotification(Subscription::create([
                     'endpoint' => $device->endpoint,
@@ -86,5 +103,30 @@ class BoardWebPush
         if ($failed) {
             throw new RuntimeException('One or more Board push endpoints could not be reached.');
         }
+    }
+
+    private function endpointCanBeDelivered(string $endpoint): bool
+    {
+        if (! PublicHttpsEndpoint::isSafe($endpoint)) {
+            return false;
+        }
+
+        $host = PublicHttpsEndpoint::host($endpoint);
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return true;
+        }
+
+        $ips = @gethostbynamel($host);
+        if ($ips === false || $ips === []) {
+            throw new RuntimeException('Push endpoint host could not be resolved.');
+        }
+
+        foreach ($ips as $ip) {
+            if (! PublicHttpsEndpoint::isPublicIp($ip)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

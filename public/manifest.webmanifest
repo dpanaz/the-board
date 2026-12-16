@@ -3,7 +3,7 @@
   "name": "NBTX Club",
   "short_name": "NBTX Club",
   "description": "Private business owner community",
-  "start_url": "/",
+  "start_url": "/home",
   "scope": "/",
   "display": "standalone",
   "background_color": "#11171d",

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\BoardNotifications;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -17,8 +18,11 @@ class SendBoardMeetingReminders extends Command
         }
         $count = 0;
         foreach ([1440, 60] as $minutes) {
-            $windowStart = now()->utc()->addMinutes($minutes);
-            $windowEnd = $windowStart->copy()->addMinutes(5);
+            $target = now()->utc()->addMinutes($minutes);
+            // Look back ten minutes so a skipped scheduler run still sends the reminder.
+            // insertOrIgnore keeps a member from receiving the same reminder twice.
+            $windowStart = $target->copy()->subMinutes(10);
+            $windowEnd = $target->copy()->addMinutes(5);
             $meetings = DB::table('board_meetings as m')
                 ->join('board_meeting_rsvps as r', 'r.meeting_id', '=', 'm.id')
                 ->join('board_members as bm', 'bm.id', '=', 'r.member_id')
@@ -41,9 +45,12 @@ class SendBoardMeetingReminders extends Command
                     DB::table('board_notifications')->insert([
                         'member_id' => $meeting->member_id,
                         'category' => 'meetings',
-                        'title' => $minutes === 1440 ? 'Meeting tomorrow: '.$meeting->title : 'Meeting in one hour: '.$meeting->title,
+                        'title' => BoardNotifications::clip(
+                            $minutes === 1440 ? 'Meeting tomorrow: '.$meeting->title : 'Meeting in one hour: '.$meeting->title,
+                            BoardNotifications::TITLE_LIMIT,
+                        ),
                         'body' => 'Your RSVP is confirmed. See the meeting details in The Board.',
-                        'url' => '/?section=meetings',
+                        'url' => '/home?section=meetings',
                         'created_at' => now(), 'updated_at' => now(),
                     ]);
                     $count++;

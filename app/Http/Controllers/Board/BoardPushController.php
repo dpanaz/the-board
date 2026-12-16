@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Board;
 
 use App\Http\Controllers\Controller;
+use App\Support\PublicHttpsEndpoint;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,7 @@ class BoardPushController extends Controller
         ]);
 
         $endpoint = $data['endpoint'];
+        abort_unless(PublicHttpsEndpoint::isSafe($endpoint), 422, 'Push endpoint must be a public HTTPS URL.');
         $hash = hash('sha256', $endpoint);
 
         $existing = DB::table('board_push_subscriptions')->where('endpoint_hash', $hash)->first();
@@ -102,7 +104,7 @@ class BoardPushController extends Controller
             'category' => 'messages',
             'title' => 'The Board notification test',
             'body' => 'If this appears on your phone, push notifications are working.',
-            'url' => '/',
+            'url' => '/home',
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
