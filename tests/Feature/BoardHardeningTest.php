@@ -377,6 +377,25 @@ class BoardHardeningTest extends TestCase
         $this->assertDatabaseHas('board_push_subscriptions', ['member_id' => $member->id]);
     }
 
+    public function test_long_member_names_fit_in_message_notifications(): void
+    {
+        $sender = $this->member('message-sender@example.test', str_repeat('N', 200));
+        $recipient = $this->member('message-recipient@example.test');
+        $conversation = $this->actingAs($sender, 'board')->postJson($this->boardUrl('/api/conversations'), [
+            'type' => 'direct',
+            'member_ids' => [$recipient->id],
+        ])->assertCreated()->json('id');
+
+        $this->postJson($this->boardUrl('/api/conversations/'.$conversation.'/messages'), [
+            'body' => 'Hello',
+        ])->assertCreated();
+
+        $notification = DB::table('board_notifications')->where('member_id', $recipient->id)->first();
+        $this->assertNotNull($notification);
+        $this->assertLessThanOrEqual(180, mb_strlen($notification->title));
+        $this->assertStringStartsWith('New message from ', $notification->title);
+    }
+
     public function test_long_member_names_fit_in_referral_notifications(): void
     {
         $sender = $this->member('referral-sender@example.test', str_repeat('N', 200));

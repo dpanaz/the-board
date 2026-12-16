@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Board;
 
 use App\Http\Controllers\Controller;
+use App\Support\BoardNotifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -114,7 +115,7 @@ class BoardCommunityController extends Controller
         foreach ($recipients as $recipientId) {
             DB::table('board_notifications')->insert([
                 'member_id' => $recipientId, 'category' => 'messages',
-                'title' => 'New message from '.$request->user('board')->name,
+                'title' => BoardNotifications::clip('New message from '.$request->user('board')->name, BoardNotifications::TITLE_LIMIT),
                 'body' => mb_strimwidth($data['body'], 0, 280, '…'),
                 'url' => '/?conversation='.$conversation,
                 'created_at' => now(), 'updated_at' => now(),

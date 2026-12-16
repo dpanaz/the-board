@@ -40,7 +40,7 @@ header{box-shadow:0 1px 0 #2d281f}main{padding-top:32px;max-width:1600px}
 .directory-tools{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin:15px 0}.directory-tools label{font-size:12px;color:#d2b98e}.directory-tools input,.directory-tools select{margin-top:6px}.directory-cards{display:grid;gap:10px}.directory-member{display:flex;align-items:center;gap:12px;border:1px solid #493b2a;background:#24211d;border-radius:10px;padding:13px}.directory-avatar{width:43px;height:43px;flex:0 0 43px;border-radius:50%;background:#55432a;color:#f4e6d2;display:grid;place-items:center;font-weight:700;font-size:13px}.directory-info{flex:1;min-width:0}.directory-info strong{display:block;color:#f5e9d5}.directory-info p{margin:4px 0;font-size:13px}.directory-info small{display:block;color:#baa88f;font-size:11px}.directory-connect{padding:8px 11px;font-size:12px;white-space:nowrap}@media(max-width:700px){.directory-tools{grid-template-columns:1fr}.directory-member{flex-wrap:wrap}.directory-connect{margin-left:55px}}
 .referral-controls{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin:14px 0}.referral-controls label{font-size:12px;color:#c9b393}.referral-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.referral-summary-item{padding:10px;border:1px solid #53432d;border-radius:8px;background:#252019;text-align:center}.referral-summary-item strong{display:block;font-size:21px;color:#e6c38a}.referral-summary-item small{font-size:11px}.referral-card{padding:14px 0;border-bottom:1px solid #473a2a}.referral-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}.referral-heading strong{color:#f2e5d1}.referral-status{border:1px solid #8a704b;border-radius:20px;padding:4px 9px;font-size:11px;text-transform:capitalize;color:#e6c38a}.referral-card p{white-space:pre-wrap;overflow-wrap:anywhere}.referral-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:12px}.referral-actions select{width:auto;max-width:180px}.referral-followup{font-size:12px;padding:9px 12px}@media(max-width:700px){.referral-controls{grid-template-columns:1fr}.referral-summary{grid-template-columns:repeat(2,1fr)}}
 .activity-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.activity-heading h2{margin:0}.activity-actions{display:flex;gap:7px;flex-wrap:wrap}.activity-actions button{padding:7px 11px;font-size:12px;background:#332b20;color:#e7d3b3;border:1px solid #58472e}.activity-actions button[aria-pressed="true"]{background:#c5a16a;color:#19140d}.activity-item{padding:13px 0;border-bottom:1px solid #493b2a}.activity-item-heading{display:flex;gap:9px;align-items:center}.activity-item-heading strong{color:#f0e3cf}.activity-new{border:1px solid #aa8650;border-radius:20px;padding:2px 7px;font-size:10px;color:#e5c18c}.activity-item p{margin:9px 0;white-space:pre-wrap;overflow-wrap:anywhere}.activity-item-actions{display:flex;gap:12px;align-items:center}.activity-item-actions a{color:#e3c98c;font-size:13px}.activity-item-actions button{padding:6px 10px;font-size:12px}
-.directory-tools{grid-template-columns:2fr 1fr 1fr}.directory-bio{font-size:12px;line-height:1.5;color:#c5b9a7;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}.directory-website{display:inline-block;color:#e6c38a;font-size:12px;margin-top:7px}.conversation-search-label{font-size:12px;color:#d0b68c}.conversation-search-label input{margin-top:6px}.item[aria-pressed="true"]{outline:2px solid #c5a16a}@media(max-width:700px){.directory-tools{grid-template-columns:1fr}}
+.directory-tools{grid-template-columns:2fr 1fr 1fr}.directory-bio{font-size:12px;line-height:1.5;color:#c5b9a7;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}.directory-website{display:inline-block;color:#e6c38a;font-size:12px;margin-top:7px}.conversation-search-label{font-size:12px;color:#d0b68c}.conversation-search-label input{margin-top:6px}.member-picker{display:grid;gap:8px;max-height:220px;overflow:auto;margin:8px 0;padding:8px;border:1px solid #5a4a32;border-radius:8px;background:#1a1814}.member-picker label{display:flex;align-items:center;gap:10px;margin:0;font-size:14px}.member-picker input{width:auto}.item[aria-pressed="true"]{outline:2px solid #c5a16a}@media(max-width:700px){.directory-tools{grid-template-columns:1fr}}
 .meeting-controls{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin:10px 0}.meeting-controls label{font-size:12px;color:#d5c2a4}.meeting-controls input,.meeting-controls select{margin-top:5px}@media(max-width:700px){.meeting-controls{grid-template-columns:1fr}}
 .opportunity-controls{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin:10px 0}.opportunity-controls label{font-size:12px;color:#d5c2a4}.opportunity-controls input,.opportunity-controls select{margin-top:5px}@media(max-width:700px){.opportunity-controls{grid-template-columns:1fr}}
 .profile-readiness{padding:14px;border:1px solid #57472f;border-radius:10px;margin:12px 0;background:rgba(197,161,106,.06)}.profile-readiness-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}.profile-readiness progress{display:block;width:100%;height:12px;accent-color:#c5a16a;margin-top:10px}.profile-readiness .muted{margin:9px 0 0;font-size:12px;line-height:1.5}
@@ -124,7 +124,7 @@ header strong{font-size:16px;letter-spacing:.14em}
 <label>Website<input name="website" type="url" value="{{ auth('board')->user()->website }}"></label>
 <label>About me<textarea name="bio" rows="3">{{ auth('board')->user()->bio }}</textarea></label>
 <button type="submit">Save profile</button></form></details></section>
-<section class="dashboard-panel" data-dashboard-view="conversations"><h2>Conversations</h2><label class="conversation-search-label">Find conversation<input type="search" id="conversation-search" placeholder="Search conversations" autocomplete="off"></label><details class="create-panel"><summary>+ Start a conversation</summary><form id="new-conversation"><label>Conversation type<select name="type" id="conversation-type"><option value="direct">Direct message</option><option value="group">Group chat</option></select></label><label>Members<select name="member_ids" id="conversation-members" multiple size="5" required></select></label><label>Group name (for group chats)<input name="name" maxlength="120" placeholder="Business owners discussion"></label><button type="submit" id="start-conversation-button">Start conversation</button><p id="conversation-form-status" class="muted" role="status" aria-live="polite">Select a member to begin messaging.</p></form></details><div id="conversations">Loading conversations…</div></section>
+<section class="dashboard-panel" data-dashboard-view="conversations"><h2>Conversations</h2><label class="conversation-search-label">Find conversation<input type="search" id="conversation-search" placeholder="Search conversations" autocomplete="off"></label><details class="create-panel"><summary>+ Start a conversation</summary><form id="new-conversation"><label>Conversation type<select name="type" id="conversation-type"><option value="direct">Direct message</option><option value="group">Group chat</option></select></label><fieldset class="member-picker-fieldset"><legend>Members</legend><div id="conversation-members" class="member-picker" role="group" aria-label="Members"></div><p id="conversation-recipient-count" class="muted" role="status">0 members selected</p></fieldset><label>Group name (for group chats)<input name="name" maxlength="120" placeholder="Business owners discussion"></label><button type="submit" id="start-conversation-button">Start conversation</button><p id="conversation-form-status" class="muted" role="status" aria-live="polite">Select a member to begin messaging.</p></form></details><div id="conversations">Loading conversations…</div></section>
 <section class="dashboard-panel" data-dashboard-view="conversations"><h2 id="conversation-title">Chat</h2><div class="messages" id="messages" aria-live="polite">Choose a conversation to view messages.</div>
 <form id="chat"><label>Message<textarea name="body" rows="2" maxlength="5000" required placeholder="Write a message…"></textarea></label><div class="chat-compose-footer"><small id="chat-character-count">0 / 5000 characters</small><button type="submit" id="send" disabled>Send</button></div></form></section>
 </div>
@@ -247,14 +247,40 @@ function showMemberSpotlight(members){
  if(member.industry)info.append(el('small',member.industry));
  const actions=document.createElement('div');actions.className='spotlight-actions';
  const connect=document.createElement('button');connect.type='button';connect.textContent='Start a conversation';
- connect.onclick=()=>{const select=document.getElementById('conversation-members');for(const option of select.options)option.selected=Number(option.value)===member.id;const form=document.getElementById('new-conversation');const panel=form.closest('details');if(panel)panel.open=true;form.scrollIntoView({behavior:'smooth',block:'center'});};
+ connect.onclick=()=>startMemberConversation(member);
  actions.append(connect);root.append(info,actions);
 }
 let directoryMembers=[];
+function selectedMemberIds(){
+ return Array.from(document.querySelectorAll('#conversation-members input[type=checkbox]:checked'),input=>Number(input.value)).filter(id=>Number.isInteger(id)&&id>0);
+}
+function updateRecipientCount(){
+ const count=selectedMemberIds().length;
+ const label=document.getElementById('conversation-recipient-count');
+ if(label)label.textContent=count+' member'+(count===1?'':'s')+' selected';
+}
+function clearConversationDraft(form){
+ form.reset();
+ form.querySelectorAll('#conversation-members input[type=checkbox]').forEach(input=>{input.checked=false;});
+ updateRecipientCount();
+ const status=document.getElementById('conversation-form-status');
+ if(status)status.textContent='Select a member to begin messaging.';
+}
+function clearMessageForm(form){
+ form.reset();
+ const message=form.querySelector('[name=body]');
+ if(message)message.value='';
+ const subject=form.querySelector('[name=subject],[name=name]');
+ if(subject)subject.value='';
+ const chatCount=document.getElementById('chat-character-count');
+ if(chatCount)chatCount.textContent='0 / 5000 characters';
+}
 function startMemberConversation(member){
  showDashboardView("conversations");location.hash="conversations";
- const select=document.getElementById('conversation-members');
- for(const option of select.options)option.selected=Number(option.value)===member.id;
+ const target=Number(member.id);
+ document.querySelectorAll('#conversation-members input[type=checkbox]').forEach(input=>{input.checked=Number(input.value)===target;});
+ const type=document.getElementById('conversation-type');if(type)type.value='direct';
+ updateRecipientCount();
  const form=document.getElementById('new-conversation');const panel=form.closest('details');
  if(panel)panel.open=true;
  form.scrollIntoView({behavior:'smooth',block:'center'});
@@ -290,12 +316,17 @@ async function loadDirectory(){
  industrySelect.replaceChildren(new Option('All industries',''));
  for(const industry of [...new Set(members.map(m=>m.industry).filter(Boolean))].sort())industrySelect.append(new Option(industry,industry));
  industrySelect.value=selected;
- const membersSelect=document.getElementById('conversation-members');membersSelect.replaceChildren();
+ const membersPicker=document.getElementById('conversation-members');membersPicker.replaceChildren();
  const referralSelect=document.getElementById('referral-recipient');referralSelect.replaceChildren(new Option('Select a member',''));
- for(const member of members){if(member.id!=={{ auth('board')->id() }}){
-  const option=document.createElement('option');option.value=member.id;option.textContent=member.name+' — '+(member.company||'');membersSelect.append(option);
+ const selfId=Number({{ auth('board')->id() }});
+ for(const member of members){if(Number(member.id)!==selfId){
+  const choice=document.createElement('label');
+  const box=document.createElement('input');box.type='checkbox';box.value=String(member.id);box.addEventListener('change',updateRecipientCount);
+  choice.append(box,document.createTextNode(' '+(member.name||'Member')+' — '+(member.company||'')));
+  membersPicker.append(choice);
   referralSelect.append(new Option(member.name+' — '+(member.company||''),member.id));
  }}
+ updateRecipientCount();
  renderDirectory();
 }
 let cachedConversations=[];
@@ -336,12 +367,12 @@ function showError(error){notice.textContent=error.message;notice.scrollIntoView
 document.getElementById('new-conversation').onsubmit=async event=>{
  event.preventDefault();const form=event.currentTarget;const type=form.elements.type.value;
  const status=document.getElementById('conversation-form-status');const button=document.getElementById('start-conversation-button');
- const member_ids=Array.from(document.getElementById('conversation-members').selectedOptions).map(option=>Number(option.value));
+ const member_ids=selectedMemberIds();
  if(!member_ids.length){status.textContent='Select at least one member to message.';return;}
  if(type==='direct'&&member_ids.length!==1){status.textContent='Select exactly one member for a direct message.';return;}
  button.disabled=true;status.textContent='Starting conversation…';
  try{const created=await api('/api/conversations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,name:form.elements.name.value,member_ids})});
- form.reset();await loadConversations();selectedConversation=created.id;document.getElementById('send').disabled=false;await loadMessages();status.textContent='Conversation ready. Type your message in the Chat panel.';notice.textContent='Conversation created.';document.getElementById('chat').scrollIntoView({behavior:'smooth',block:'center'});}
+ clearConversationDraft(form);await loadConversations();selectedConversation=created.id;document.getElementById('send').disabled=false;await loadMessages();status.textContent='Conversation ready. Type your message in the Chat panel.';notice.textContent='Conversation created.';document.getElementById('chat').scrollIntoView({behavior:'smooth',block:'center'});}
  catch(error){status.textContent=error.message;showError(error)}finally{button.disabled=false}
 };
 function updateProfileReadiness(){
@@ -365,9 +396,10 @@ chatTextarea.addEventListener('input',()=>{chatCount.textContent=chatTextarea.va
 chatTextarea.addEventListener('keydown',event=>{if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();chatTextarea.form.requestSubmit()}});
 document.getElementById('chat').onsubmit=async event=>{
  event.preventDefault();if(!selectedConversation)return;
- const body=new FormData(event.currentTarget).get('body');
+ const form=event.currentTarget;
+ const body=String(new FormData(form).get('body')||'');
  const send=document.getElementById('send');send.disabled=true;
- try{await api('/api/conversations/'+selectedConversation+'/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body})});event.currentTarget.reset();chatCount.textContent='0 / 5000 characters';await loadMessages()}catch(error){showError(error)}finally{send.disabled=!selectedConversation}
+ try{await api('/api/conversations/'+selectedConversation+'/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body})});clearMessageForm(form);await loadMessages()}catch(error){showError(error)}finally{send.disabled=!selectedConversation}
 };
 const CENTRAL_ZONE='America/Chicago';
 function meetingDate(value){
