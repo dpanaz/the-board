@@ -51,7 +51,9 @@ class BoardAccessTest extends TestCase
 
         $this->actingAs($member, 'board')
             ->get($this->boardUrl('/home'))
-            ->assertForbidden();
+            ->assertRedirect(route('board.login'))
+            ->assertSessionHasErrors('email');
+        $this->assertGuest('board');
     }
 
     public function test_board_members_cannot_access_another_conversation(): void

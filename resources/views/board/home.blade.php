@@ -218,6 +218,24 @@ async function api(path,options={}){
  if(!response.ok){let message=response.status===401?'Please sign in again.':response.status===403?'Access denied':response.status===419?'Session expired — refresh the page and try again.':'Request failed ('+response.status+')';try{const details=await response.json();if(details.message)message=details.message;if(details.errors)message+=': '+Object.values(details.errors).flat().join('; ')}catch(_){}throw new Error(message)}
  return response.json();
 }
+async function apiPages(path){
+ let url=path, rows=[], guard=0;
+ while(url && guard<50){
+  guard++;
+  const page=await api(url);
+  rows.push(...(page.data||[]));
+  if(!page.next_page_url) break;
+  const next=new URL(page.next_page_url, location.origin);
+  const nextUrl=next.pathname+next.search;
+  if(nextUrl===url) break;
+  url=nextUrl;
+ }
+ return rows;
+}
+function activityHref(url){
+ if(typeof url!=='string'||!url.startsWith('/')||url.startsWith('//')||url.startsWith('/\\')) return null;
+ try{const parsed=new URL(url, location.origin);if(parsed.origin!==location.origin) return null;return parsed.pathname+parsed.search+parsed.hash;}catch(error){return null;}
+}
 function el(tag,text,className){const node=document.createElement(tag);node.textContent=text;if(className)node.className=className;return node}
 function showMemberSpotlight(members){
  const root=document.getElementById('member-spotlight-content');root.replaceChildren();
@@ -249,7 +267,7 @@ function renderDirectory(){
  document.getElementById('directory-result-count').textContent=filtered.length+' member'+(filtered.length===1?'':'s')+' found';
  for(const member of filtered){
   const card=el('article','','directory-member');
-  const initials=el('span',String(member.name||'?').trim().split(/\\s+/).slice(0,2).map(n=>n[0]||'').join('').toUpperCase(),'directory-avatar');
+  const initials=el('span',String(member.name||'?').trim().split(/\s+/).slice(0,2).map(n=>n[0]||'').join('').toUpperCase(),'directory-avatar');
   const info=el('div','','directory-info');info.append(el('strong',member.name),el('p',member.company||'Business owner'));
   if(member.industry)info.append(el('small',member.industry));
   if(member.title)info.append(el('small',member.title));
@@ -267,14 +285,14 @@ document.getElementById('directory-search').addEventListener('input',renderDirec
 document.getElementById('directory-industry').addEventListener('change',renderDirectory);
 document.getElementById('directory-sort').addEventListener('change',renderDirectory);
 async function loadDirectory(){
- const data=await api('/api/members');directoryMembers=data.data;showMemberSpotlight(data.data);
+ const members=await apiPages('/api/members');directoryMembers=members;showMemberSpotlight(members);
  const industrySelect=document.getElementById('directory-industry');const selected=industrySelect.value;
  industrySelect.replaceChildren(new Option('All industries',''));
- for(const industry of [...new Set(data.data.map(m=>m.industry).filter(Boolean))].sort())industrySelect.append(new Option(industry,industry));
+ for(const industry of [...new Set(members.map(m=>m.industry).filter(Boolean))].sort())industrySelect.append(new Option(industry,industry));
  industrySelect.value=selected;
  const membersSelect=document.getElementById('conversation-members');membersSelect.replaceChildren();
  const referralSelect=document.getElementById('referral-recipient');referralSelect.replaceChildren(new Option('Select a member',''));
- for(const member of data.data){if(member.id!=={{ auth('board')->id() }}){
+ for(const member of members){if(member.id!=={{ auth('board')->id() }}){
   const option=document.createElement('option');option.value=member.id;option.textContent=member.name+' — '+(member.company||'');membersSelect.append(option);
   referralSelect.append(new Option(member.name+' — '+(member.company||''),member.id));
  }}
@@ -412,7 +430,7 @@ function meetingCalendarLink(meeting){
  if(!start||!end)return null;
  const when=centralLabel(meeting,'starts_at')+' – '+centralLabel(meeting,'ends_at')+' CT';
  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//NBTX Club//Meetings//EN','BEGIN:VEVENT','UID:nbtx-meeting-'+meeting.id+'@nbtx.club','DTSTAMP:'+utc(new Date()),'DTSTART:'+start,'DTEND:'+end,'SUMMARY:'+escapeText(meeting.title),'LOCATION:'+escapeText(meeting.location),'DESCRIPTION:'+escapeText(when+(meeting.description?'\n'+meeting.description:'')),'END:VEVENT','END:VCALENDAR'];
- const blob=new Blob([lines.join('\\r\\n')+'\\r\\n'],{type:'text/calendar;charset=utf-8'});
+ const blob=new Blob([lines.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'});
  return URL.createObjectURL(blob);
 }
 function renderMeetings(){
@@ -420,9 +438,9 @@ function renderMeetings(){
  const view=document.getElementById('meeting-view').value;
  const query=document.getElementById('meeting-search').value.trim().toLowerCase();
  const now=Date.now();
- const visible=cachedMeetings.filter(m=>(view==='all'||(view==='upcoming'?meetingDate(m.starts_at).getTime()>=now:meetingDate(m.starts_at).getTime()<now))&&(!query||[m.title,m.location,m.description].some(v=>String(v||'').toLowerCase().includes(query)))).sort((a,b)=>view==='past'?meetingDate(b.starts_at)-meetingDate(a.starts_at):meetingDate(a.starts_at)-meetingDate(b.starts_at));
+ const visible=cachedMeetings.filter(m=>{const end=meetingDate(m.ends_at).getTime();const matchesView=view==='all'||(view==='upcoming'?end>=now:end<now);const matchesQuery=!query||[m.title,m.location,m.description].some(v=>String(v||'').toLowerCase().includes(query));return matchesView&&matchesQuery;}).sort((a,b)=>view==='past'?meetingDate(b.starts_at)-meetingDate(a.starts_at):meetingDate(a.starts_at)-meetingDate(b.starts_at));
  document.getElementById('meeting-result-count').textContent=visible.length+' meeting'+(visible.length===1?'':'s')+' found';
- const upcoming=cachedMeetings.filter(m=>meetingDate(m.starts_at).getTime()>=Date.now()).sort((a,b)=>meetingDate(a.starts_at)-meetingDate(b.starts_at));
+ const upcoming=cachedMeetings.filter(m=>meetingDate(m.ends_at).getTime()>=Date.now()).sort((a,b)=>meetingDate(a.starts_at)-meetingDate(b.starts_at));
  document.getElementById('stat-meetings').textContent=upcoming.length;
  const preview=document.getElementById('next-meeting-preview');preview.replaceChildren();
  if(upcoming.length){const next=upcoming[0];preview.append(el('strong',next.title),el('p',centralLabel(next,'starts_at')),el('p',next.location||'Location to be announced'));if(next.my_rsvp)preview.append(el('small','Your RSVP: '+next.my_rsvp));}
@@ -452,9 +470,9 @@ function renderMeetings(){
 async function loadMeetings(){
  const root=document.getElementById('board-meetings');
  try{
-  const data=await api('/api/meetings');
-  if(!Array.isArray(data.data))throw new Error('Unexpected meetings response. Please contact support.');
-  cachedMeetings=data.data;renderMeetings();
+  const rows=await apiPages('/api/meetings');
+  if(!Array.isArray(rows))throw new Error('Unexpected meetings response. Please contact support.');
+  cachedMeetings=rows;renderMeetings();
  }catch(error){
   root.replaceChildren();
   const message=document.createElement('p');message.setAttribute('role','alert');message.textContent='Could not load meetings: '+error.message;
@@ -486,7 +504,7 @@ function renderActivity(){
   card.append(heading);
   if(item.body)card.append(el('p',item.body));
   const actions=el('div','','activity-item-actions');
-  if(item.url){const link=document.createElement('a');link.href=item.url;link.textContent='View details ↗';actions.append(link);}
+  const href=activityHref(item.url);if(href){const link=document.createElement('a');link.href=href;link.textContent='View details ↗';actions.append(link);}
   if(!item.read_at){
    const button=document.createElement('button');button.type='button';button.textContent='Mark read';
    button.onclick=async()=>{button.disabled=true;try{await api('/api/notifications/'+item.id+'/read',{method:'PATCH'});await loadActivity()}catch(error){button.disabled=false;showError(error)}};
@@ -565,8 +583,8 @@ document.getElementById('opportunity-filter').addEventListener('change',renderOp
 document.getElementById('opportunity-search').addEventListener('input',renderOpportunities);
 document.getElementById('opportunity-sort').addEventListener('change',renderOpportunities);
 async function loadOpportunities(){
- const data=await api('/api/opportunities');cachedOpportunities=data.data;
- document.getElementById('stat-opportunities').textContent=data.data.length;
+ const rows=await apiPages('/api/opportunities');cachedOpportunities=rows;
+ document.getElementById('stat-opportunities').textContent=rows.length;
  renderOpportunities();
 }
 document.getElementById('new-opportunity').onsubmit=async event=>{
@@ -619,8 +637,8 @@ document.getElementById('referral-status-filter').addEventListener('change',rend
 document.getElementById('referral-search').addEventListener('input',renderReferrals);
 document.getElementById('referral-sort').addEventListener('change',renderReferrals);
 async function loadReferrals(){
- const data=await api('/api/referrals');cachedReferrals=data.data;
- document.getElementById('stat-referrals').textContent=data.data.filter(r=>r.status==='new').length;
+ const rows=await apiPages('/api/referrals');cachedReferrals=rows;
+ document.getElementById('stat-referrals').textContent=rows.filter(r=>r.status==='new').length;
  renderReferrals();
 }
 document.getElementById('new-referral').onsubmit=async event=>{

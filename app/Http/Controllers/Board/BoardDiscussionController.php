@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Board;
 
 use App\Http\Controllers\Controller;
+use App\Support\BoardNotifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -81,9 +82,19 @@ class BoardDiscussionController extends Controller
         ]]);
     }
 
+    private function visibleDiscussion(int $discussion): ?object
+    {
+        return DB::table('board_discussions as d')
+            ->join('board_members as m', 'm.id', '=', 'd.member_id')
+            ->where('d.id', $discussion)
+            ->where('m.status', 'active')
+            ->select('d.*')
+            ->first();
+    }
+
     public function reply(Request $request, int $discussion): JsonResponse
     {
-        $post = DB::table('board_discussions')->where('id', $discussion)->first();
+        $post = $this->visibleDiscussion($discussion);
         abort_unless($post, 404);
         $data = $request->validate(['body' => ['required', 'string', 'min:2', 'max:5000']]);
         $senderId = (int) $request->user('board')->id;
@@ -97,15 +108,14 @@ class BoardDiscussionController extends Controller
             $recipients = array_unique(array_merge([(int) $post->member_id], array_map('intval', $participants)));
             $active = DB::table('board_members')->whereIn('id', $recipients)
                 ->where('status', 'active')->where('id', '!=', $senderId)->pluck('id');
-            foreach ($active as $memberId) {
-                DB::table('board_notifications')->insert([
-                    'member_id' => $memberId, 'category' => 'messages',
-                    'title' => 'New reply on The Sounding Board',
-                    'body' => mb_strimwidth($post->title, 0, 240, '…'),
-                    'url' => '/sounding-board#question-'.$discussion,
-                    'created_at' => now(), 'updated_at' => now(),
-                ]);
-            }
+            BoardNotifications::insertMany(
+                $active,
+                'messages',
+                'New reply on The Sounding Board',
+                mb_strimwidth($post->title, 0, 240, '…'),
+                '/sounding-board#question-'.$discussion,
+            );
+
             return $id;
         });
         return response()->json(['id' => $id], 201);
@@ -113,7 +123,7 @@ class BoardDiscussionController extends Controller
 
     public function vote(Request $request, int $discussion): JsonResponse
     {
-        $post = DB::table('board_discussions')->where('id', $discussion)->first();
+        $post = $this->visibleDiscussion($discussion);
         abort_unless($post, 404);
         abort_unless($post->category === "Should I or Shouldn't I?", 422, 'Voting is available on decision questions only.');
         $data = $request->validate(['choice' => ['required', Rule::in(self::VOTES)]]);

@@ -4,7 +4,7 @@ self.addEventListener('push', event => {
     const title = String(data.title || 'The Board').slice(0, 120);
     const options = {
         body: String(data.body || 'You have a new update.').slice(0, 300),
-        icon: '/favicon.ico',
+        icon: '/board-icon.svg?v=2',
         tag: String(data.tag || 'board-update'),
         data: { url: typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//') ? data.url : '/' }
     };

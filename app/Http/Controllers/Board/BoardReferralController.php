@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Board;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Support\BoardNotifications;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -38,12 +39,13 @@ class BoardReferralController extends Controller
             ...$data, 'from_member_id' => $memberId, 'status' => 'new',
             'created_at' => now(), 'updated_at' => now(),
         ]);
-        DB::table('board_notifications')->insert([
-            'member_id' => $data['to_member_id'], 'category' => 'referrals',
-            'title' => 'New referral from '.$request->user('board')->name,
-            'body' => $data['subject'], 'url' => '/?section=referrals',
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
+        BoardNotifications::insertMany(
+            [$data['to_member_id']],
+            'referrals',
+            'New referral from '.$request->user('board')->name,
+            $data['subject'],
+            '/home?section=referrals',
+        );
         return response()->json(['id' => $id], 201);
     }
 

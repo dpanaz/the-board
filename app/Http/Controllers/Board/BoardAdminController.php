@@ -6,23 +6,31 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class BoardAdminController extends Controller
 {
     public function invite(Request $request): JsonResponse
     {
         $this->authorizeAdmin($request);
+        $request->merge(['email' => Str::lower(trim((string) $request->input('email')))]);
         $data = $request->validate(['email' => ['required', 'email', 'max:255', 'unique:board_members,email']]);
         $token = Str::random(64);
-        DB::table('board_invitations')->insert([
-            'email' => strtolower($data['email']),
-            'token_hash' => hash('sha256', $token),
-            'invited_by' => $request->user('board')->id,
-            'expires_at' => now()->addDays(7),
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
+        DB::transaction(function () use ($request, $data, $token): void {
+            DB::table('board_invitations')
+                ->where('email', $data['email'])
+                ->whereNull('accepted_at')
+                ->update(['expires_at' => now()->subMinute(), 'updated_at' => now()]);
+
+            DB::table('board_invitations')->insert([
+                'email' => $data['email'],
+                'token_hash' => hash('sha256', $token),
+                'invited_by' => $request->user('board')->id,
+                'expires_at' => now()->addDays(7),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        });
 
         $url = route('board.join', ['token' => $token]);
         try {

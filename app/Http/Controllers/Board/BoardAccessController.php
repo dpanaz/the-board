@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Board;
 
 use App\Http\Controllers\Controller;
 use App\Models\BoardMember;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class BoardAccessController extends Controller
@@ -15,6 +17,7 @@ class BoardAccessController extends Controller
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
+        $credentials['email'] = Str::lower(trim($credentials['email']));
         if (! Auth::guard('board')->attempt($credentials)) {
             throw ValidationException::withMessages(['email' => 'Invalid credentials.']);
         }
@@ -35,26 +38,45 @@ class BoardAccessController extends Controller
         $data = $request->validate([
             'token' => ['required', 'string'],
             'name' => ['required', 'string', 'max:255'],
-            'password' => ['required', 'string', 'min:12', 'confirmed'],
+            'password' => ['required', 'string', 'min:12', 'max:72', 'confirmed'],
         ]);
 
-        DB::transaction(function () use ($data): void {
+        $error = null;
+        DB::transaction(function () use ($data, &$error): void {
             $invitation = DB::table('board_invitations')
                 ->where('token_hash', hash('sha256', $data['token']))
                 ->lockForUpdate()->first();
 
             if (! $invitation || $invitation->accepted_at || now()->greaterThan($invitation->expires_at)) {
-                throw ValidationException::withMessages(['token' => 'This invitation is invalid or expired.']);
+                $error = 'This invitation is invalid or expired.';
+
+                return;
             }
 
-            BoardMember::create([
-                'email' => $invitation->email,
-                'name' => $data['name'],
-                'password' => $data['password'],
-            ]);
+            if (DB::table('board_members')->where('email', $invitation->email)->exists()) {
+                $error = 'An account already exists for this invitation.';
+
+                return;
+            }
+
+            try {
+                BoardMember::create([
+                    'email' => $invitation->email,
+                    'name' => $data['name'],
+                    'password' => $data['password'],
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                $error = 'An account already exists for this invitation.';
+
+                return;
+            }
 
             DB::table('board_invitations')->where('id', $invitation->id)->update(['accepted_at' => now()]);
         });
+
+        if ($error !== null) {
+            throw ValidationException::withMessages(['token' => $error]);
+        }
 
         return redirect()->route('board.login')->with('status', 'Registration submitted. An administrator must approve your membership.');
     }

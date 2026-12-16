@@ -17,14 +17,29 @@ const csrf=document.querySelector('meta[name="csrf-token"]').content;
 const status=document.getElementById('status');
 async function api(url,method='GET',data){
  const response=await fetch(url,{method,headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':csrf},body:data?JSON.stringify(data):undefined});
- const result=await response.json();
+ let result={};
+ try{result=await response.json();}catch(error){throw new Error(response.status===419?'Session expired — refresh the page and try again.':'Request failed ('+response.status+')');}
  if(!response.ok)throw new Error(result.message||'Request failed');
  return result;
 }
+async function apiPages(url){
+ let rows=[], next=url, guard=0;
+ while(next && guard<50){
+  guard++;
+  const page=await api(next);
+  rows.push(...(page.data||[]));
+  if(!page.next_page_url) break;
+  const parsed=new URL(page.next_page_url, location.origin);
+  const nextUrl=parsed.pathname+parsed.search;
+  if(nextUrl===next) break;
+  next=nextUrl;
+ }
+ return rows;
+}
 async function loadPending(){
- const data=await api('/api/admin/pending');const root=document.getElementById('pending');root.replaceChildren();
- if(!data.data.length){root.textContent='No pending members.';return}
- for(const member of data.data){
+ const rows=await apiPages('/api/admin/pending');const root=document.getElementById('pending');root.replaceChildren();
+ if(!rows.length){root.textContent='No pending members.';return}
+ for(const member of rows){
  const row=document.createElement('div');row.className='member';
  const heading=document.createElement('p');heading.textContent=member.name+' ('+member.email+')';row.append(heading);
  for(const [label,value] of [['Approve','active'],['Reject','rejected']]){
@@ -35,14 +50,16 @@ async function loadPending(){
  }
 }
 document.getElementById('invite').onsubmit=async event=>{
- event.preventDefault();const email=new FormData(event.currentTarget).get('email');
+ event.preventDefault();const form=event.currentTarget;const button=form.querySelector('button');button.disabled=true;
+ const email=new FormData(form).get('email');
  try{
- const result=await api('/api/admin/invitations','POST',{email});
+ const result=await api('/api/admin/invitations','POST',{email});form.reset();
  const root=document.getElementById('invite-result');root.replaceChildren();
  const note=document.createElement('p');note.textContent=result.email_sent?'Invitation email sent.':'Email could not be sent; securely share this invitation link:';root.append(note);
  const input=document.createElement('input');input.readOnly=true;input.value=result.invitation_url;input.setAttribute('aria-label','Invitation link');root.append(input);
  status.textContent='Invitation created.';
  }catch(error){status.textContent=error.message}
+ finally{button.disabled=false}
 };
 const viewerId=@json(auth('board')->id());
 const viewerRole=@json(auth('board')->user()->role);
@@ -71,8 +88,8 @@ async function loadUsers(){users=await api('/api/admin/members');renderUsers()}
 for(const id of ['member-search','role-filter','status-filter'])document.getElementById(id).addEventListener('input',renderUsers);
 document.getElementById('export-users').onclick=()=>{
  const fields=['id','name','email','company','role','status','created_at'];
- const escapeCsv=value=>{let v=String(value??'');if(/^[\\s]*[=+@-]|^[\\t\\r\\n]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'};
- const csv=[fields.join(','),...filteredUsers().map(u=>fields.map(k=>escapeCsv(u[k])).join(','))].join('\\r\\n');
+ const escapeCsv=value=>{let v=String(value??'');if(/^[\t\r\n ]*[=+\-@]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'};
+ const csv=[fields.join(','),...filteredUsers().map(u=>fields.map(k=>escapeCsv(u[k])).join(','))].join('\r\n');
  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='nbtx-users.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 Promise.all([loadPending(),loadUsers()]).catch(error=>status.textContent=error.message);
