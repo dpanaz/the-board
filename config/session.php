@@ -11,7 +11,7 @@ return [
  'lottery'=>[2,100],
  'cookie'=>env('SESSION_COOKIE','the_board_session'),
  'path'=>'/',
- 'domain'=>env('SESSION_DOMAIN','theboard.clubhouseoncastell.com'),
+ 'domain'=>env('SESSION_DOMAIN','nbtx.club'),
  'secure'=>env('SESSION_SECURE_COOKIE',true),
  'http_only'=>true,
  'same_site'=>'lax',

@@ -3,7 +3,7 @@ return [
  'name'=>env('APP_NAME','The Board'),
  'env'=>env('APP_ENV','production'),
  'debug'=>(bool)env('APP_DEBUG',false),
- 'url'=>env('APP_URL','https://theboard.clubhouseoncastell.com'),
+ 'url'=>env('APP_URL','https://nbtx.club'),
  'timezone'=>env('APP_TIMEZONE','America/Chicago'),
  'locale'=>env('APP_LOCALE','en'),
  'fallback_locale'=>env('APP_FALLBACK_LOCALE','en'),

@@ -41,6 +41,14 @@
 <label>Location<input name="location" maxlength="255" placeholder="The Clubhouse"></label>
 <label>Agenda<textarea name="description" maxlength="5000" rows="3"></textarea></label>
 <button type="submit">Create meeting</button></form>
+<form id="edit-meeting" hidden>
+<input type="hidden" name="id">
+<label>Title<input name="title" required maxlength="180"></label>
+<label>Start<input type="datetime-local" name="starts_at" required></label>
+<label>End<input type="datetime-local" name="ends_at" required></label>
+<label>Location<input name="location" maxlength="255"></label>
+<label>Agenda<textarea name="description" maxlength="5000" rows="3"></textarea></label>
+<button type="submit">Save meeting</button></form>
 @endif</section>
 
 <section><h2>Business referrals</h2><p class="muted">Share a business opportunity privately with another member. Avoid including confidential customer information without permission.</p>
@@ -138,6 +146,7 @@ document.getElementById('disable-board-push').onclick=async()=>{
  }catch(error){pushStatus.textContent=error.message}
 };
 
+const canManageMeetings=@json(in_array(auth('board')->user()->role, ['admin', 'super_admin'], true));
 const csrf=document.querySelector('meta[name="csrf-token"]').content;
 const notice=document.getElementById('notice');
 let selectedConversation=null;
@@ -189,9 +198,24 @@ async function loadMeetings(){
  const data=await api('/api/meetings');const root=document.getElementById('board-meetings');root.replaceChildren();
  for(const meeting of data.data){
   const card=document.createElement('div');card.className='message';
-  card.append(el('strong',meeting.title),el('div',new Date(meeting.starts_at).toLocaleString()+' – '+new Date(meeting.ends_at).toLocaleTimeString()),el('div',meeting.location||'Location to be announced'));
+  card.append(el('strong',meeting.title),el('div',meeting.starts_at_display+' – '+meeting.ends_at_display),el('div',meeting.location||'Location to be announced'));
   if(meeting.description)card.append(el('p',meeting.description));
   card.append(el('small',meeting.attending_count+' attending'));
+  if(canManageMeetings){
+   const editButton=document.createElement('button');editButton.type='button';editButton.textContent='Edit meeting';
+   editButton.onclick=()=>{
+    const form=document.getElementById('edit-meeting');
+    form.hidden=false;
+    form.elements.id.value=meeting.id;
+    form.elements.title.value=meeting.title;
+    form.elements.starts_at.value=meeting.starts_at_local;
+    form.elements.ends_at.value=meeting.ends_at_local;
+    form.elements.location.value=meeting.location||'';
+    form.elements.description.value=meeting.description||'';
+    form.scrollIntoView({behavior:'smooth',block:'center'});
+   };
+   card.append(editButton);
+  }
   const select=document.createElement('select');
   for(const [value,label] of [['','Your RSVP'],['going','Going'],['maybe','Maybe'],['declined','Cannot attend']]){
    const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);
@@ -202,10 +226,16 @@ async function loadMeetings(){
  }
  if(!data.data.length)root.textContent='No upcoming meetings yet.';
 }
+function meetingFields(form){return Object.fromEntries(new FormData(form))}
 const meetingForm=document.getElementById('new-meeting');
 if(meetingForm)meetingForm.onsubmit=async event=>{
- event.preventDefault();const form=event.currentTarget;const fields=Object.fromEntries(new FormData(form));
- try{await api('/api/meetings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fields,starts_at:new Date(fields.starts_at).toISOString(),ends_at:new Date(fields.ends_at).toISOString()})});form.reset();notice.textContent='Meeting created.';await loadMeetings()}catch(error){showError(error)}
+ event.preventDefault();const form=event.currentTarget;
+ try{await api('/api/meetings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(meetingFields(form))});form.reset();notice.textContent='Meeting created.';await loadMeetings()}catch(error){showError(error)}
+};
+const editMeetingForm=document.getElementById('edit-meeting');
+if(editMeetingForm)editMeetingForm.onsubmit=async event=>{
+ event.preventDefault();const form=event.currentTarget;const fields=meetingFields(form);
+ try{await api('/api/meetings/'+fields.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(fields)});form.hidden=true;notice.textContent='Meeting updated.';await loadMeetings()}catch(error){showError(error)}
 };
 
 async function loadActivity(){

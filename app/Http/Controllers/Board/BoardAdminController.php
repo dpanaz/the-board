@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\Board;
 
 use App\Http\Controllers\Controller;
+use App\Mail\BoardInvitationMail;
+use App\Support\BoardMail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Mail;
 
 class BoardAdminController extends Controller
 {
@@ -26,12 +27,7 @@ class BoardAdminController extends Controller
 
         $url = route('board.join', ['token' => $token]);
         try {
-            Mail::raw(
-                "You have been invited to join The Board, a private community of local business owners hosted by The Clubhouse.\n\nAccept your invitation: {$url}\n\nThis link expires in seven days. Your membership requires administrator approval.",
-                function ($message) use ($data): void {
-                    $message->to($data['email'])->subject('Your invitation to The Board');
-                }
-            );
+            BoardMail::deliver(new BoardInvitationMail($url), $data['email']);
         } catch (\Throwable $exception) {
             report($exception);
 

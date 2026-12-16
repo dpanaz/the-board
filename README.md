@@ -7,7 +7,7 @@ Independent, invitation-only business-owner community application.
 - Standalone Laravel application and GitHub repository.
 - Dedicated database and database credentials; no Clubhouse tables or data connections.
 - Dedicated sessions, authentication, queues, cache and scheduler.
-- Separate CI, environment secrets, deployment and domain (`theboard.clubhouseoncastell.com`).
+- Separate CI, environment secrets, deployment and domain (`nbtx.club`).
 - No code, migrations, routes, Composer dependencies or tests added to `clubhouse-app-v2` for Board features.
 
 ## Migration status
