@@ -14,7 +14,7 @@ class BoardAccessTest extends TestCase
 
     private function boardUrl(string $path): string
     {
-        return 'https://theboard.clubhouseoncastell.com'.$path;
+        return 'https://nbtx.club'.$path;
     }
 
     public function test_uninvited_registration_is_rejected(): void
@@ -276,8 +276,8 @@ class BoardAccessTest extends TestCase
             $member->forceFill(['status' => 'active'])->save();
         }
         $meeting = DB::table('board_meetings')->insertGetId([
-            'title' => 'Referral roundtable', 'starts_at' => now()->addDay()->addMinutes(2),
-            'ends_at' => now()->addDay()->addHours(2), 'created_by' => $admin->id,
+            'title' => 'Referral roundtable', 'starts_at' => now()->utc()->addDay()->addMinutes(2),
+            'ends_at' => now()->utc()->addDay()->addHours(2), 'created_by' => $admin->id,
             'created_at' => now(), 'updated_at' => now(),
         ]);
         foreach ([[$attendee->id, 'going'], [$other->id, 'maybe']] as [$id, $response]) {
@@ -458,7 +458,7 @@ class BoardAccessTest extends TestCase
         $this->assertSame('board_members', config('auth.guards.board.provider'));
         $this->assertSame(BoardMember::class, config('auth.providers.board_members.model'));
         $this->assertSame('the_board_session', config('session.cookie'));
-        $this->assertSame('theboard.clubhouseoncastell.com', config('session.domain'));
+        $this->assertSame('nbtx.club', config('session.domain'));
     }
 
     public function test_board_manifest_and_service_worker_are_served_as_static_assets(): void

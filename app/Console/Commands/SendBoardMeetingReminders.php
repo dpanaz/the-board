@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\CentralTime;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -14,7 +15,7 @@ class SendBoardMeetingReminders extends Command
     {
         $count = 0;
         foreach ([1440, 60] as $minutes) {
-            $windowStart = now()->addMinutes($minutes);
+            $windowStart = now()->utc()->addMinutes($minutes);
             $windowEnd = $windowStart->copy()->addMinutes(5);
             $meetings = DB::table('board_meetings as m')
                 ->join('board_meeting_rsvps as r', 'r.meeting_id', '=', 'm.id')
@@ -39,7 +40,7 @@ class SendBoardMeetingReminders extends Command
                         'member_id' => $meeting->member_id,
                         'category' => 'meetings',
                         'title' => $minutes === 1440 ? 'Meeting tomorrow: '.$meeting->title : 'Meeting in one hour: '.$meeting->title,
-                        'body' => 'Your RSVP is confirmed. See the meeting details in The Board.',
+                        'body' => 'Your RSVP is confirmed for '.CentralTime::display($meeting->starts_at).'. See the meeting details in The Board.',
                         'url' => '/?section=meetings',
                         'created_at' => now(), 'updated_at' => now(),
                     ]);

@@ -6,10 +6,10 @@
 The Board will use the **same hosting provider as The Clubhouse**, but must be provisioned as a **separate application/site** with its own deploy target, document root, database credentials, secrets, writable storage, scheduler and logs. Do not point the Board domain to the Clubhouse application's public directory or share the Clubhouse database user. Confirm the provider's application-level isolation before launch.
 
 ## Infrastructure (must be independently provisioned)
-- [ ] Dedicated PHP 8.4 hosting service with web root `public/`; HTTPS for `theboard.clubhouseoncastell.com`.
+- [ ] Dedicated PHP 8.4 hosting service with web root `public/`; HTTPS for `nbtx.club`.
 - [ ] Dedicated MySQL database `the_board` and user, with no grants to Clubhouse databases.
-- [ ] Independent `APP_KEY`, `SESSION_COOKIE=the_board_session`, `SESSION_DOMAIN=theboard.clubhouseoncastell.com`; **do not reuse Clubhouse keys, sessions or secrets**.
-- [ ] Production `APP_ENV=production`, `APP_DEBUG=false`, unique mail credentials and real `MAIL_FROM_ADDRESS`.
+- [ ] Independent `APP_KEY`, `SESSION_COOKIE=the_board_session`, `SESSION_DOMAIN=nbtx.club`; **do not reuse Clubhouse keys, sessions or secrets**.
+- [ ] Production `APP_ENV=production`, `APP_DEBUG=false`, `MAIL_MAILER=resend`, `RESEND_API_KEY`, `MAIL_FROM_ADDRESS=no-reply@nbtx.club`, and `MAIL_FROM_NAME` (defaults to `APP_NAME`). Verify the `nbtx.club` domain in Resend before sending.
 - [ ] Generate VAPID keypair and set `WEBPUSH_VAPID_PUBLIC_KEY`, `WEBPUSH_VAPID_PRIVATE_KEY`, `WEBPUSH_VAPID_SUBJECT`.
 - [ ] Ensure independent writable `storage/` and `bootstrap/cache/`; separate logs.
 - [ ] Cron for `php artisan schedule:run` every minute, in the **Board service only**.
@@ -20,7 +20,7 @@ Create a **new application** in Laravel Cloud, select GitHub repository `dpanaz/
 
 For the initial `*.laravel.cloud` environment, set `APP_URL=https://<assigned-preview-host>`, `BOARD_DOMAIN=<assigned-preview-host>`, and `SESSION_DOMAIN=<assigned-preview-host>`. These must all match the **actual preview hostname** because Board routes are hostname-restricted. Set `SESSION_COOKIE=the_board_session`, `SESSION_SECURE_COOKIE=true`, `APP_DEBUG=false`, `CACHE_STORE=file`, `SESSION_DRIVER=file`, and `QUEUE_CONNECTION=sync`. The Laravel Cloud build command is `composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader` (there is no Node asset build). Deploy command: `php artisan migrate --force`.
 
-After production DNS and TLS are ready, update all three URL/domain settings to `theboard.clubhouseoncastell.com`, deploy the approved main branch, and verify cookies and invitation links. Configure mail transport and VAPID secrets separately; no Clubhouse secrets are reused.
+After production DNS and TLS are ready, set `APP_URL=https://nbtx.club`, `BOARD_DOMAIN=nbtx.club`, and `SESSION_DOMAIN=nbtx.club`, deploy the approved main branch, and verify cookies and invitation links. Invitation mail uses `BOARD_DOMAIN` as the link host. Configure Resend and VAPID secrets separately; no Clubhouse secrets are reused. Run `php artisan config:clear` (or rebuild the config cache) after changing mail or URL variables, then `php artisan board:test-email you@example.com`.
 
 Laravel Cloud runs Laravel scheduled tasks natively; check the environment's scheduled-task configuration and verify `routes/console.php` executes. Do not add a Clubhouse cron job.
 
