@@ -22,14 +22,15 @@ class BoardMeetingController extends Controller
             })
             ->where('m.ends_at', '>=', now()->utc()->subDay())
             ->select('m.id', 'm.title', 'm.description', 'm.location', 'm.starts_at', 'm.ends_at', 'r.response as my_rsvp')
-            ->selectSub(function ($query): void {
-                $query->from('board_meeting_rsvps')->selectRaw('count(*)')
-                    ->whereColumn('meeting_id', 'm.id')->where('response', 'going');
-            }, 'attending_count')
             ->orderBy('m.starts_at')
             ->paginate(30);
 
-        $meetings->through(function (object $meeting): object {
+        $summaries = $this->attendeeSummaries(collect($meetings->items())->pluck('id'));
+
+        $meetings->through(function (object $meeting) use ($summaries): object {
+            $summary = $summaries[(int) $meeting->id] ?? $this->emptyAttendeeSummary();
+            $meeting->attending_count = $summary['going'];
+            $meeting->rsvp_summary = $summary;
             $meeting->starts_at_display = $this->centralDisplay($meeting->starts_at);
             $meeting->ends_at_display = $this->centralDisplay($meeting->ends_at);
             $meeting->starts_at_local = $this->centralInput($meeting->starts_at);
@@ -125,6 +126,58 @@ class BoardMeetingController extends Controller
         );
 
         return response()->json(['saved' => true]);
+    }
+
+    /**
+     * One query for every meeting on the page. Counts include only active members.
+     * Names are returned for people who are going. Maybe and declined stay counts only.
+     *
+     * @param  iterable<int, mixed>  $meetingIds
+     * @return array<int, array{going: int, maybe: int, declined: int, going_names: array<int, string>}>
+     */
+    private function attendeeSummaries(iterable $meetingIds): array
+    {
+        $ids = collect($meetingIds)->map(fn ($id): int => (int) $id)->filter()->unique()->values();
+        $summaries = [];
+        foreach ($ids as $id) {
+            $summaries[$id] = $this->emptyAttendeeSummary();
+        }
+        if ($ids->isEmpty()) {
+            return $summaries;
+        }
+
+        $rows = DB::table('board_meeting_rsvps as r')
+            ->join('board_members as bm', 'bm.id', '=', 'r.member_id')
+            ->where('bm.status', 'active')
+            ->whereIn('r.meeting_id', $ids->all())
+            ->orderBy('bm.name')
+            ->orderBy('bm.id')
+            ->get(['r.meeting_id', 'r.response', 'bm.name']);
+
+        foreach ($rows as $row) {
+            $id = (int) $row->meeting_id;
+            if (! isset($summaries[$id])) {
+                continue;
+            }
+            if ($row->response === 'going') {
+                $summaries[$id]['going']++;
+                $summaries[$id]['going_names'][] = $row->name;
+            } elseif ($row->response === 'maybe') {
+                $summaries[$id]['maybe']++;
+            } elseif ($row->response === 'declined') {
+                $summaries[$id]['declined']++;
+            }
+        }
+
+        return $summaries;
+    }
+
+    /**
+     * @return array{going: int, maybe: int, declined: int, going_names: array<int, string>}
+     */
+    private function emptyAttendeeSummary(): array
+    {
+        return ['going' => 0, 'maybe' => 0, 'declined' => 0, 'going_names' => []];
     }
 
     private function normalizeMeeting(array $data): array
