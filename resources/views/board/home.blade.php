@@ -351,6 +351,38 @@ document.getElementById('chat').onsubmit=async event=>{
  const send=document.getElementById('send');send.disabled=true;
  try{await api('/api/conversations/'+selectedConversation+'/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body})});event.currentTarget.reset();chatCount.textContent='0 / 5000 characters';await loadMessages()}catch(error){showError(error)}finally{send.disabled=!selectedConversation}
 };
+const CENTRAL_ZONE='America/Chicago';
+function meetingDate(value){
+ if(value instanceof Date)return value;
+ const raw=String(value).trim().replace(' ','T');
+ return new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)?raw:raw+'Z');
+}
+function centralLabel(meeting,field){
+ if(meeting[field+'_display'])return meeting[field+'_display'];
+ return new Intl.DateTimeFormat('en-US',{timeZone:CENTRAL_ZONE,month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(meetingDate(meeting[field]));
+}
+function centralInput(meeting,field){
+ if(meeting[field+'_local'])return meeting[field+'_local'];
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:CENTRAL_ZONE,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(meetingDate(meeting[field]));
+ const get=type=>parts.find(part=>part.type===type).value;
+ const hour=get('hour')==='24'?'00':get('hour');
+ return get('year')+'-'+get('month')+'-'+get('day')+'T'+hour+':'+get('minute');
+}
+function centralWallToIso(value){
+ const match=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value||'');
+ if(!match)return new Date(value).toISOString();
+ const desired=Date.UTC(+match[1],+match[2]-1,+match[3],+match[4],+match[5]);
+ const wall=ms=>{
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:CENTRAL_ZONE,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms));
+  const get=type=>parts.find(part=>part.type===type).value;
+  const hour=get('hour')==='24'?'00':get('hour');
+  return Date.UTC(+get('year'),+get('month')-1,+get('day'),+hour,+get('minute'));
+ };
+ let utc=desired;
+ utc+=desired-wall(utc);
+ utc+=desired-wall(utc);
+ return new Date(utc).toISOString();
+}
 let cachedMeetings=[];
 @if(in_array(auth('board')->user()->role, ['admin','super_admin'], true))
 let editingMeetingId=null;
@@ -358,29 +390,28 @@ const meetingEditor=document.getElementById('meeting-editor');
 const editMeetingForm=document.getElementById('edit-meeting-form');
 function openMeetingEditor(meeting){
  editingMeetingId=meeting.id;
- const local=value=>{const d=new Date(String(value).replace(' ','T')+(/Z$|[+-]\d\d:\d\d$/.test(value)?'':'Z'));return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
  for(const key of ['title','location','description'])editMeetingForm.elements[key].value=meeting[key]||'';
- for(const key of ['starts_at','ends_at'])editMeetingForm.elements[key].value=local(meeting[key]);
+ for(const key of ['starts_at','ends_at'])editMeetingForm.elements[key].value=centralInput(meeting,key);
  document.getElementById('edit-meeting-status').textContent='';meetingEditor.showModal();
 }
 document.getElementById('cancel-meeting-edit').onclick=()=>meetingEditor.close();
 editMeetingForm.onsubmit=async event=>{
  event.preventDefault();const fields=Object.fromEntries(new FormData(editMeetingForm));
  const status=document.getElementById('edit-meeting-status');const button=editMeetingForm.querySelector('[type=submit]');
- const start=new Date(fields.starts_at),end=new Date(fields.ends_at);
- if(!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start){status.textContent='End must be after start.';return;}
+ if(fields.ends_at<=fields.starts_at){status.textContent='End must be after start.';return;}
  button.disabled=true;
- try{await api('/api/meetings/'+editingMeetingId,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fields,starts_at:start.toISOString(),ends_at:end.toISOString()})});meetingEditor.close();notice.textContent='Meeting updated.';await loadMeetings();}catch(error){status.textContent=error.message;if(!meetingEditor.open)showError(error)}finally{button.disabled=false}
+ try{await api('/api/meetings/'+editingMeetingId,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fields,starts_at:centralWallToIso(fields.starts_at),ends_at:centralWallToIso(fields.ends_at)})});meetingEditor.close();notice.textContent='Meeting updated.';await loadMeetings();}catch(error){status.textContent=error.message;if(!meetingEditor.open)showError(error)}finally{button.disabled=false}
 };
 @endif
 document.getElementById('meeting-view').addEventListener('change',renderMeetings);
 document.getElementById('meeting-search').addEventListener('input',renderMeetings);
 function meetingCalendarLink(meeting){
- const utc=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?'':d.toISOString().replace(/[-:]/g,'').replace(/\\.\\d{3}Z$/,'Z')};
+ const utc=value=>{const d=meetingDate(value);return Number.isNaN(d.getTime())?'':d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z')};
  const escapeText=value=>String(value||'').replace(/\\\\/g,'\\\\\\\\').replace(/\r?\n/g,'\\\\n').replace(/,/g,'\\\\,').replace(/;/g,'\\\\;');
  const start=utc(meeting.starts_at),end=utc(meeting.ends_at);
  if(!start||!end)return null;
- const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//NBTX Club//Meetings//EN','BEGIN:VEVENT','UID:nbtx-meeting-'+meeting.id+'@nbtx.club','DTSTAMP:'+utc(new Date()),'DTSTART:'+start,'DTEND:'+end,'SUMMARY:'+escapeText(meeting.title),'LOCATION:'+escapeText(meeting.location),'DESCRIPTION:'+escapeText(meeting.description),'END:VEVENT','END:VCALENDAR'];
+ const when=centralLabel(meeting,'starts_at')+' – '+centralLabel(meeting,'ends_at')+' CT';
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//NBTX Club//Meetings//EN','BEGIN:VEVENT','UID:nbtx-meeting-'+meeting.id+'@nbtx.club','DTSTAMP:'+utc(new Date()),'DTSTART:'+start,'DTEND:'+end,'SUMMARY:'+escapeText(meeting.title),'LOCATION:'+escapeText(meeting.location),'DESCRIPTION:'+escapeText(when+(meeting.description?'\n'+meeting.description:'')),'END:VEVENT','END:VCALENDAR'];
  const blob=new Blob([lines.join('\\r\\n')+'\\r\\n'],{type:'text/calendar;charset=utf-8'});
  return URL.createObjectURL(blob);
 }
@@ -389,16 +420,16 @@ function renderMeetings(){
  const view=document.getElementById('meeting-view').value;
  const query=document.getElementById('meeting-search').value.trim().toLowerCase();
  const now=Date.now();
- const visible=cachedMeetings.filter(m=>(view==='all'||(view==='upcoming'?new Date(m.starts_at).getTime()>=now:new Date(m.starts_at).getTime()<now))&&(!query||[m.title,m.location,m.description].some(v=>String(v||'').toLowerCase().includes(query)))).sort((a,b)=>view==='past'?new Date(b.starts_at)-new Date(a.starts_at):new Date(a.starts_at)-new Date(b.starts_at));
+ const visible=cachedMeetings.filter(m=>(view==='all'||(view==='upcoming'?meetingDate(m.starts_at).getTime()>=now:meetingDate(m.starts_at).getTime()<now))&&(!query||[m.title,m.location,m.description].some(v=>String(v||'').toLowerCase().includes(query)))).sort((a,b)=>view==='past'?meetingDate(b.starts_at)-meetingDate(a.starts_at):meetingDate(a.starts_at)-meetingDate(b.starts_at));
  document.getElementById('meeting-result-count').textContent=visible.length+' meeting'+(visible.length===1?'':'s')+' found';
- const upcoming=cachedMeetings.filter(m=>new Date(m.starts_at).getTime()>=Date.now()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+ const upcoming=cachedMeetings.filter(m=>meetingDate(m.starts_at).getTime()>=Date.now()).sort((a,b)=>meetingDate(a.starts_at)-meetingDate(b.starts_at));
  document.getElementById('stat-meetings').textContent=upcoming.length;
  const preview=document.getElementById('next-meeting-preview');preview.replaceChildren();
- if(upcoming.length){const next=upcoming[0];preview.append(el('strong',next.title),el('p',new Date(next.starts_at).toLocaleString()),el('p',next.location||'Location to be announced'));if(next.my_rsvp)preview.append(el('small','Your RSVP: '+next.my_rsvp));}
+ if(upcoming.length){const next=upcoming[0];preview.append(el('strong',next.title),el('p',centralLabel(next,'starts_at')),el('p',next.location||'Location to be announced'));if(next.my_rsvp)preview.append(el('small','Your RSVP: '+next.my_rsvp));}
  else preview.textContent='No upcoming meetings scheduled.';
  for(const meeting of visible){
   const card=document.createElement('div');card.className='message';
-  card.append(el('strong',meeting.title),el('div',new Date(meeting.starts_at).toLocaleString()+' – '+new Date(meeting.ends_at).toLocaleTimeString()),el('div',meeting.location||'Location to be announced'));
+  card.append(el('strong',meeting.title),el('div',centralLabel(meeting,'starts_at')+' – '+centralLabel(meeting,'ends_at')),el('div',meeting.location||'Location to be announced'));
   if(meeting.description)card.append(el('p',meeting.description));
   const calendar=document.createElement('button');calendar.type='button';calendar.textContent='Add to calendar';calendar.className='meeting-calendar-button';
   calendar.onclick=()=>{const url=meetingCalendarLink(meeting);if(!url){notice.textContent='Meeting dates are unavailable.';return;}const link=document.createElement('a');link.href=url;link.download='nbtx-club-meeting-'+meeting.id+'.ics';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
@@ -436,11 +467,10 @@ const meetingForm=document.getElementById('new-meeting');
 if(meetingForm)meetingForm.onsubmit=async event=>{
  event.preventDefault();const form=event.currentTarget;const fields=Object.fromEntries(new FormData(form));
  const status=document.getElementById('meeting-form-status');const button=document.getElementById('create-meeting-button');
- const start=new Date(fields.starts_at),end=new Date(fields.ends_at);
- if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())){status.textContent='Enter valid meeting start and end dates.';return;}
- if(end<=start){status.textContent='The meeting end must be after the start.';return;}
+ if(!fields.starts_at||!fields.ends_at){status.textContent='Enter valid meeting start and end dates.';return;}
+ if(fields.ends_at<=fields.starts_at){status.textContent='The meeting end must be after the start.';return;}
  button.disabled=true;status.textContent='Creating meeting…';
- try{await api('/api/meetings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fields,starts_at:start.toISOString(),ends_at:end.toISOString()})});form.reset();status.textContent='Meeting created successfully.';notice.textContent='Meeting created.';await loadMeetings()}
+ try{await api('/api/meetings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...fields,starts_at:centralWallToIso(fields.starts_at),ends_at:centralWallToIso(fields.ends_at)})});form.reset();status.textContent='Meeting created successfully.';notice.textContent='Meeting created.';await loadMeetings()}
  catch(error){status.textContent=error.message;showError(error)}finally{button.disabled=false}
 };
 let activityItems=[];
